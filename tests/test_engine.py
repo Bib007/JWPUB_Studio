@@ -1,0 +1,44 @@
+import io
+import json
+import sqlite3
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from engine import render, make_documents, export
+from jwpub_toolkit.crypto import decrypt
+
+class ExportTests(unittest.TestCase):
+    def test_links(self):
+        soup, refs = render("**Johannes 14:28** og 1. Johannes 4:8. Matthæus 4:10-11.")
+        self.assertIn("jwpub://b/NWTR/43:14:28", refs)
+        self.assertIn("jwpub://b/NWTR/62:4:8", refs)
+        self.assertIn("jwpub://b/NWTR/40:4:10-40:4:11", refs)
+        self.assertIsNotNone(soup.find("strong").find("a"))
+    def test_escape_and_dedup(self):
+        soup, refs = render("<script>alert(1)</script>\n\nJohannes 14:28. Johannes 14:28")
+        self.assertIsNone(soup.find("script"))
+        self.assertEqual(len(refs), 1)
+    def test_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = export("# Eksempel\n\n**Læs Johannes 14:28**", "Eksempel", Path(directory)/"test.jwpub")
+            with zipfile.ZipFile(path) as outer:
+                self.assertIsNone(outer.testzip())
+                manifest = json.loads(outer.read("manifest.json"))
+                with zipfile.ZipFile(io.BytesIO(outer.read("contents"))) as inner:
+                    db = Path(directory)/"test.db"
+                    db.write_bytes(inner.read(manifest["publication"]["fileName"]))
+            pub = manifest["publication"]
+            self.assertEqual(pub["language"], 54)
+            con = sqlite3.connect(db)
+            try:
+                self.assertEqual(con.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+                rows = con.execute("SELECT Title,Content FROM Document ORDER BY DocumentId").fetchall()
+                self.assertEqual(len(rows), 2)
+                for _, blob in rows:
+                    self.assertIn("jwpub://b/NWTR/43:14:28", decrypt(blob,54,pub["symbol"],pub["year"]))
+            finally:
+                con.close()
+
+if __name__ == "__main__":
+    unittest.main()
