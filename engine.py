@@ -6,6 +6,7 @@ import re
 import tempfile
 import uuid
 import zipfile
+import pythonbible as pb
 from datetime import datetime
 from pathlib import Path
 
@@ -72,9 +73,71 @@ Versintervaller inden for samme kapitel understøttes. Kontroller altid henvisni
 Første # overskrift kan bruges som bogtitel. Hele teksten forbliver på din computer.
 """
 
-def render(text):
-    soup = BeautifulSoup(MD.render(text), "html.parser")
+def chapter_count(book):
+    return pb.get_number_of_chapters(pb.Book(book))
+
+def verse_count(book, chapter):
+    return pb.get_number_of_verses(pb.Book(book), chapter)
+
+def valid_ref(book, chapter, first, last):
+    return (1 <= book <= 66 and 1 <= chapter <= chapter_count(book)
+            and 1 <= first <= last <= verse_count(book, chapter))
+
+def bible_href(book, chapter, first, last):
+    if not valid_ref(book, chapter, first, last):
+        raise ValueError("Invalid Bible reference")
+    href = f"jwpub://b/NWTR/{book}:{chapter}:{first}"
+    return href if last == first else href + f"-{book}:{chapter}:{last}"
+
+def parse_href(href):
+    m = re.fullmatch(r"jwpub://b/NWTR/(\d+):(\d+):(\d+)(?:-(\d+):(\d+):(\d+))?", href)
+    if not m:
+        return None
+    b,c,v,b2,c2,last = m.groups()
+    b,c,v = int(b),int(c),int(v)
+    if b2 and (int(b2) != b or int(c2) != c):
+        return None
+    last = int(last) if last else v
+    return (b,c,v,last) if valid_ref(b,c,v,last) else None
+
+def render(text, rich=False):
+    soup = BeautifulSoup(text if rich else MD.render(text), "html.parser")
+    if rich:
+        # Keep document body only; remove potentially active/external content.
+        if soup.body:
+            soup = BeautifulSoup(soup.body.decode_contents(), "html.parser")
+        for tag in soup.find_all(["script","style","iframe","object","embed","img","link","meta","svg","form"]):
+            tag.decompose()
+        allowed = {"p","div","span","h1","h2","h3","h4","h5","h6","ul","ol","li",
+                   "a","b","strong","i","em","u","s","br","hr","blockquote","pre","code","sub","sup"}
+        for tag in list(soup.find_all(True)):
+            if tag.name not in allowed:
+                tag.unwrap()
+                continue
+            style = tag.get("style","")
+            safe = []
+            for part in style.split(";"):
+                k, sep, v = part.partition(":")
+                k,v = k.strip().lower(),v.strip()
+                if sep and k in {"font-family","font-size","font-weight","font-style","text-decoration","text-align","margin-left","margin-right","margin-top","margin-bottom","white-space"} and not re.search(r"url|expression|[<>{}]",v,re.I):
+                    safe.append(f"{k}: {v}")
+            href = tag.get("href","") if tag.name == "a" else ""
+            align = tag.get("align","")
+            tag.attrs = {}
+            if safe:
+                tag["style"] = "; ".join(safe)
+            if align in ("left","right","center","justify"):
+                tag["align"] = align
+            if tag.name == "a":
+                if parse_href(href):
+                    tag["href"] = href
+                    tag["class"] = "b"
+                else:
+                    tag.unwrap()
     refs = {}
+    for link in soup.find_all("a", href=True):
+        if parse_href(link["href"]):
+            link["class"] = "b"
     for node in list(soup.find_all(string=True)):
         if node.find_parent(["a","code","pre"]):
             continue
@@ -87,12 +150,10 @@ def render(text):
             book, ch, v, end = match.groups()
             b, c, start = BOOKS[book.casefold()], int(ch), int(v)
             last = int(end) if end else start
-            if not (1 <= c <= 150 and 1 <= start <= last <= 176):
+            if not valid_ref(b, c, start, last):
                 continue
             node.insert_before(value[pos:match.start()])
-            href = f"jwpub://b/NWTR/{b}:{c}:{start}"
-            if last != start:
-                href += f"-{b}:{c}:{last}"
+            href = bible_href(b,c,start,last)
             a = soup.new_tag("a", href=href, attrs={"class":"b"})
             a.string = match.group()
             node.insert_before(a)
@@ -101,6 +162,11 @@ def render(text):
         if pos:
             node.insert_before(value[pos:])
             node.extract()
+    # Preserve reading order for both explicit and automatically detected links.
+    refs = {}
+    for link in soup.find_all('a', href=True):
+        if parse_href(link['href']):
+            refs.setdefault(link['href'], link.get_text())
     return soup, refs
 
 def document(soup):
@@ -110,28 +176,29 @@ def document(soup):
         p["data-pid"] = str(i)
     return '<html><head><meta charset="UTF-8"/></head><body>' + str(soup) + "</body></html>"
 
-def make_documents(text, title, quick=True):
-    soup, refs = render(text)
+def make_documents(text, title, quick=True, rich=False, language=54):
+    soup, refs = render(text, rich)
     docs = [(title, document(soup))]
     if quick and refs:
-        quick_soup = BeautifulSoup("<h1>Bibelvers – hurtigt opslag</h1>", "html.parser")
+        quick_title = "Bibelvers – hurtigt opslag" if language == 54 else "Bible verses – quick access"
+        quick_soup = BeautifulSoup(f"<h1>{quick_title}</h1>", "html.parser")
         for href, label in refs.items():
             p = quick_soup.new_tag("p")
             a = quick_soup.new_tag("a", href=href, attrs={"class":"b"})
             a.string = label
             p.append(a)
             quick_soup.append(p)
-        docs.append(("Bibelvers – hurtigt opslag", document(quick_soup)))
+        docs.append((quick_title, document(quick_soup)))
     return docs
 
-def export(text, title, target, language=54, quick=True):
+def export(text, title, target, language=54, quick=True, rich=False):
     title = title.strip()
     if not title or not text.strip():
         raise ValueError("Indtast både titel og manuskript.")
     target = Path(target)
     symbol = "personal" + uuid.uuid4().hex[:12]
     year = datetime.now().year
-    docs = make_documents(text, title, quick)
+    docs = make_documents(text, title, quick, rich, language)
     with tempfile.TemporaryDirectory() as folder:
         creator = JwpubCreator(folder, symbol)
         try:

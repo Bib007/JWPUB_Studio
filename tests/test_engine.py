@@ -19,6 +19,15 @@ class ExportTests(unittest.TestCase):
         soup, refs = render("<script>alert(1)</script>\n\nJohannes 14:28. Johannes 14:28")
         self.assertIsNone(soup.find("script"))
         self.assertEqual(len(refs), 1)
+    def test_validation_and_rich(self):
+        from engine import valid_ref, bible_href
+        self.assertTrue(valid_ref(43,14,28,28))
+        self.assertFalse(valid_ref(43,14,99,99))
+        self.assertFalse(valid_ref(43,99,1,1))
+        soup, refs = render('<html><body><p><span style="font-size: 24pt; color:red">Titel</span> <a href="jwpub://b/NWTR/43:14:28">Læs</a> Johannes 14:99</p></body></html>', rich=True)
+        self.assertEqual(list(refs), [bible_href(43,14,28,28)])
+        self.assertIn('font-size: 24pt', str(soup))
+        self.assertNotIn('color:red', str(soup))
     def test_export(self):
         with tempfile.TemporaryDirectory() as directory:
             path = export("# Eksempel\n\n**Læs Johannes 14:28**", "Eksempel", Path(directory)/"test.jwpub")

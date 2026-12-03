@@ -2,6 +2,10 @@
 
 An unofficial, local desktop editor for personal manuscripts and experimental JWPUB export. Not affiliated with JW Library or jw.org.
 
+## Visuel editor
+
+WordPad-lignende tekstredigering med skrifttype, størrelse, fed/kursiv/understreget, overskrifter og lister. Vælg Bibelhenvisning for at søge blandt de 66 bibelbøger på dansk eller engelsk og vælge kapitel, start- og slutvers. Gyldige kapitel- og versgrænser hentes lokalt fra [pythonbible](https://docs.python.bible/); dens almindelige nummerering er ikke en specifik kontrol mod Ny Verden-Oversættelsen. Eksplicitte links kan have valgfri linktekst. Projekter gemmes som .jwstudio med tekstformatering og metadata. Markdown-kladden kan indlæses i den visuelle editor efter bekræftelse; ændringer synkroniseres ikke automatisk. Eksportvisningen viser renset HTML, ikke den faktiske JW Library-rendering. Skrifttyper kan afvige i JW Library.
+
 ## Udviklingsversion
 
 Åbn en UTF-8 tekstfil (.txt eller .md), redigér teksten, se forhåndsvisningen og eksportér en JWPUB. Dansk (54) og engelsk (0) er understøttede sprogvalg. En valgfri ekstra side samler bibelhenvisninger. Publikationer får et unikt internt symbol ved hver eksport.
