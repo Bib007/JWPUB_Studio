@@ -1,6 +1,39 @@
-# JWPUB Studio
+# JWPUB Studio — personal writing tool for JW Library
 
-An unofficial, local desktop editor for personal manuscripts and experimental JWPUB export. Not affiliated with JW Library or jw.org.
+**Create personal Bible study notes, talk outlines and manuscripts with a visual text editor and experimental JWPUB export for JW Library.** JWPUB Studio is an independent, unofficial desktop tool for Windows and macOS (Apple Silicon), intended for people looking for practical tools for personal Bible study and meeting preparation, including Jehovah's Witnesses.
+
+[Releases](https://github.com/Bib007/JWPUB_Studio/releases) · [Development builds](https://github.com/Bib007/JWPUB_Studio/actions) · [Report an issue](https://github.com/Bib007/JWPUB_Studio/issues) · [Danish guide](#visuel-editor)
+
+## What can I use JWPUB Studio for?
+
+- Prepare personal five-minute talks, Bible-based presentations and talk outlines in a WordPad-like editor.
+- Write personal Bible study notes or meeting preparation material with formatted headings, lists and scripture references.
+- Import TXT or Markdown manuscripts, edit formatted text, and save editable JWPUB Studio projects.
+- Search Bible book names, select chapters and verses, and create scripture hyperlinks.
+- Export experimental personal JWPUB files with an optional quick scripture-reference page for JW Library.
+
+JWPUB Studio is a **personal manuscript editor and experimental text-to-JWPUB converter**. It is not an official JW Library app, publication editor or service from Jehovah's Witnesses. JW Library may reject unsigned custom publications; compatibility is not guaranteed.
+
+## English quick start
+
+Open a text or Markdown file, or type directly in the visual editor. Choose the publication language (English or Danish), apply formatting, and insert scripture references with the Bible book picker. Save an editable `.jwstudio` project, or try exporting a `.jwpub` file. See [the starter template](examples/Skabelon.md). Download builds from Releases when available.
+
+## Official JW resources
+
+These independent links are useful for personal study and checking scripture references:
+
+- [JW.org — official website of Jehovah's Witnesses](https://www.jw.org/en/)
+- [JW Library — official app information](https://www.jw.org/en/online-help/jw-library/)
+- [Watchtower ONLINE LIBRARY (WOL)](https://wol.jw.org/en/wol/h/r1/lp-e)
+- [Read the Bible online — jw.org](https://www.jw.org/en/library/bible/)
+- [JW.org på dansk](https://www.jw.org/da/)
+- [Watchtower ONLINE LIBRARY på dansk](https://wol.jw.org/da/wol/h/r9/lp-d)
+
+These links do not imply endorsement or affiliation. JWPUB Studio does not redistribute official publications or Bible text.
+
+## Dansk — tekstbehandling til personlig bibelstudie og foredrag
+
+JWPUB Studio er et uofficielt skriveværktøj til personlige foredrag, dispositioner, mødeforberedelse og studienoter. Programmet kan omdanne tekstfiler til eksperimentelle JWPUB-filer med klikbare bibelhenvisninger til JW Library. Import afhænger af JW Library-versionen.
 
 ## Visuel editor
 
