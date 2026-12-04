@@ -3,7 +3,7 @@ import json
 import html
 from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QFont, QTextCharFormat, QTextListFormat, QKeySequence
+from PySide6.QtGui import QFont, QTextCharFormat, QTextListFormat, QKeySequence, QIcon
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
     QTextEdit,QPlainTextEdit,QTextBrowser,QLineEdit,QLabel,QPushButton,QComboBox,
     QCheckBox,QFileDialog,QMessageBox,QTabWidget,QFontComboBox,QSpinBox,QDialog,
@@ -203,4 +203,7 @@ class Studio(QMainWindow):
 
 if __name__=="__main__":
     app=QApplication(sys.argv); app.setApplicationName("JWPUB Studio")
+    icon_path = Path(__file__).resolve().parent / "assets" / "icon.png"
+    if icon_path.is_file():
+        app.setWindowIcon(QIcon(str(icon_path)))
     window=Studio(); window.show(); sys.exit(app.exec())

@@ -47,7 +47,7 @@ Formateringsguide: [Skabelon](examples/Skabelon.md). Markdown understøtter over
 
 ## Downloads
 
-GitHub Actions bygger Windows x64 EXE og macOS Apple Silicon DMG. Udviklingsbuilds findes under Actions efter en vellykket kørsel. Tags med v-prefix udløser en release. Ingen binærfiler er verificeret på fysiske enheder endnu.
+GitHub Actions bygger Windows x64 som både portabel EXE og klassisk Setup EXE, samt macOS Apple Silicon som en drag-and-drop DMG med originalt appikon og en alternativ PKG-installer. På Mac anbefales DMG til normal installation. PKG installerer i /Applications og kan kræve administratorgodkendelse. Installationspakkerne er endnu ikke signeret/notariseret med et udviklercertifikat. Udviklingsbuilds findes under Actions efter en vellykket kørsel. Tags med v-prefix udløser en release. Ingen binærfiler er verificeret på fysiske enheder endnu.
 
 ## Kør fra kildekode
 

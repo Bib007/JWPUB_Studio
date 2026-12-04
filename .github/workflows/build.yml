@@ -23,28 +23,44 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python -m pip install -r requirements.txt pyinstaller pillow
+      - name: Generate original artwork
+        run: python packaging/generate_artwork.py
       - run: python -m unittest discover -s tests -v
       - name: Smoke test desktop editor
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -c "from PySide6.QtWidgets import QApplication; from app import Studio; app=QApplication([]); window=Studio(); window.show(); app.processEvents(); window.close()"
       - if: runner.os == 'Windows'
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name JWPUB-Studio app.py
+        name: Build Windows portable executable
+        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name JWPUB-Studio --icon assets/icon.ico --add-data "assets/icon.png:assets" app.py
+      - if: runner.os == 'Windows'
+        name: Create Windows installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+          & $iscc packaging/windows.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path dist/JWPUB-Studio-Windows-Setup.exe)) { throw "Installer missing" }
       - if: runner.os == 'macOS'
         run: |
           test "$(uname -m)" = arm64
-          python -m PyInstaller --noconfirm --clean --windowed --name "JWPUB Studio" --target-architecture arm64 app.py
-          mkdir -p package
-          cp -R "dist/JWPUB Studio.app" package/
-          ln -s /Applications package/Applications
-          hdiutil create -volname "JWPUB Studio" -srcfolder package -format UDZO "dist/JWPUB-Studio-arm64.dmg"
+          iconutil -c icns assets/AppIcon.iconset -o assets/icon.icns
+          python -m PyInstaller --noconfirm --clean --windowed --name "JWPUB Studio" --target-architecture arm64 --icon assets/icon.icns --osx-bundle-identifier com.bib007.jwpubstudio --add-data "assets/icon.png:assets" app.py
+          python -m pip install dmgbuild
+          python -m dmgbuild -s packaging/dmg_settings.py -D app="dist/JWPUB Studio.app" -D background=assets/dmg-background.png "JWPUB Studio" dist/JWPUB-Studio-arm64.dmg
+          pkgbuild --component "dist/JWPUB Studio.app" --install-location /Applications --identifier com.bib007.jwpubstudio --version 0.1.0 dist/JWPUB-Studio-arm64.pkg
+          hdiutil verify dist/JWPUB-Studio-arm64.dmg
+          pkgutil --check-signature dist/JWPUB-Studio-arm64.pkg || true
+          test -s dist/JWPUB-Studio-arm64.pkg
       - uses: actions/upload-artifact@v4
         with:
           name: JWPUB-Studio-${{ matrix.name }}
           path: |
             dist/*.exe
             dist/*.dmg
+            dist/*.pkg
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')

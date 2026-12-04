@@ -6,3 +6,10 @@ dist/
 *.spec
 *.jwpub
 *.dmg
+
+/assets/icon.png
+/assets/icon.ico
+/assets/icon.icns
+/assets/AppIcon.iconset/
+/assets/dmg-background.png
+*.pkg
