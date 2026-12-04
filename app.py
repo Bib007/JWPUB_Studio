@@ -3,11 +3,11 @@ import json
 import html
 from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QFont, QTextCharFormat, QTextListFormat, QKeySequence, QIcon
+from PySide6.QtGui import QFont, QTextCharFormat, QTextListFormat, QKeySequence, QIcon, QColor, QTextCursor, QPixmap
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,
     QTextEdit,QPlainTextEdit,QTextBrowser,QLineEdit,QLabel,QPushButton,QComboBox,
     QCheckBox,QFileDialog,QMessageBox,QTabWidget,QFontComboBox,QSpinBox,QDialog,
-    QDialogButtonBox,QFormLayout,QCompleter)
+    QDialogButtonBox,QFormLayout,QCompleter,QColorDialog,QToolButton,QMenu)
 from engine import TEMPLATE, GUIDE, DA, EN, render, export, chapter_count, verse_count, bible_href
 
 class ReferenceDialog(QDialog):
@@ -115,6 +115,24 @@ class Studio(QMainWindow):
             b=QPushButton(label); b.clicked.connect(fn)
             if shortcut: b.setShortcut(QKeySequence(shortcut))
             tools.addWidget(b)
+        self.color_button=QToolButton()
+        self.color_button.setText("Tekstfarve")
+        self.color_button.setToolTip("Skift farve på markeret tekst eller næste tekst du skriver")
+        self.color_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        color_menu=QMenu(self.color_button)
+        color_menu.addAction("Automatisk (tema)", self.reset_text_color)
+        color_menu.addSeparator()
+        for name, value in [("Sort","#000000"),("Grå","#777777"),("Rød","#d32f2f"),
+                            ("Orange","#e67e22"),("Guld","#b8860b"),("Grøn","#258447"),
+                            ("Turkis","#008b8b"),("Blå","#2878c8"),("Lilla","#8854c0"),
+                            ("Pink","#c43f87"),("Hvid","#ffffff")]:
+            swatch=QPixmap(16,16); swatch.fill(QColor(value))
+            action=color_menu.addAction(QIcon(swatch),name)
+            action.triggered.connect(lambda checked=False, v=value:self.apply_text_color(QColor(v)))
+        color_menu.addSeparator()
+        color_menu.addAction("Vælg egen farve…",self.choose_text_color)
+        self.color_button.setMenu(color_menu)
+        tools.addWidget(self.color_button)
         layout.addLayout(tools)
         self.tabs=QTabWidget()
         self.markdown=QPlainTextEdit(TEMPLATE)
@@ -137,6 +155,51 @@ class Studio(QMainWindow):
         self.editor.textChanged.connect(lambda:self.timer.start())
         self.tabs.currentChanged.connect(lambda _:self.refresh())
         self.refresh()
+    def apply_text_color(self,color):
+        if not color.isValid():
+            return
+        self.tabs.setCurrentIndex(0)
+        fmt=QTextCharFormat()
+        fmt.setForeground(color)
+        self.editor.mergeCurrentCharFormat(fmt)
+        self.editor.setFocus()
+    def choose_text_color(self):
+        color=QColorDialog.getColor(self.editor.textColor(),self,"Vælg tekstfarve")
+        self.apply_text_color(color)
+    def reset_text_color(self):
+        self.tabs.setCurrentIndex(0)
+        cursor=self.editor.textCursor()
+        if cursor.hasSelection():
+            start,end=cursor.selectionStart(),cursor.selectionEnd()
+            doc=self.editor.document()
+            block=doc.findBlock(start)
+            segments=[]
+            while block.isValid() and block.position()<end:
+                it=block.begin()
+                while not it.atEnd():
+                    frag=it.fragment()
+                    if frag.isValid():
+                        a=max(start,frag.position())
+                        b=min(end,frag.position()+frag.length())
+                        if a<b:
+                            fmt=frag.charFormat()
+                            fmt.clearForeground()
+                            segments.append((a,b,fmt))
+                    it+=1
+                block=block.next()
+            edit=QTextCursor(doc)
+            edit.beginEditBlock()
+            for a,b,fmt in segments:
+                edit.setPosition(a)
+                edit.setPosition(b,QTextCursor.MoveMode.KeepAnchor)
+                edit.setCharFormat(fmt)
+            edit.endEditBlock()
+            self.editor.setTextCursor(cursor)
+        else:
+            fmt=self.editor.currentCharFormat()
+            fmt.clearForeground()
+            self.editor.setCurrentCharFormat(fmt)
+        self.editor.setFocus()
     def font_size(self,value):
         try:
             n=float(value)

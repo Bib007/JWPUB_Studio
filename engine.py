@@ -119,6 +119,11 @@ def render(text, rich=False):
             for part in style.split(";"):
                 k, sep, v = part.partition(":")
                 k,v = k.strip().lower(),v.strip()
+                if sep and k == "color":
+                    # Qt serializes explicit text colors as hex. Preserve only safe CSS color values.
+                    if re.fullmatch(r"#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3}", v):
+                        safe.append(f"color: {v.lower()}")
+                    continue
                 if sep and k in {"font-family","font-size","font-weight","font-style","text-decoration","text-align","margin-left","margin-right","margin-top","margin-bottom","white-space"} and not re.search(r"url|expression|[<>{}]",v,re.I):
                     safe.append(f"{k}: {v}")
             href = tag.get("href","") if tag.name == "a" else ""

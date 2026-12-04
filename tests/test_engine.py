@@ -28,6 +28,22 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(list(refs), [bible_href(43,14,28,28)])
         self.assertIn('font-size: 24pt', str(soup))
         self.assertNotIn('color:red', str(soup))
+    def test_text_color(self):
+        soup, refs = render('<p><span style="color:#D32F2F; font-weight:700">Læs Johannes 14:28</span><span style="color:url(evil)">x</span></p>', rich=True)
+        self.assertIn("color: #d32f2f", str(soup))
+        self.assertIn("font-weight: 700", str(soup))
+        self.assertNotIn("url(evil)", str(soup))
+        self.assertIn("jwpub://b/NWTR/43:14:28", refs)
+        with tempfile.TemporaryDirectory() as directory:
+            path=export(str(soup), "Farvetest", Path(directory)/"color.jwpub", rich=True)
+            with zipfile.ZipFile(path) as outer:
+                pub=json.loads(outer.read("manifest.json"))["publication"]
+                with zipfile.ZipFile(io.BytesIO(outer.read("contents"))) as inner:
+                    db=Path(directory)/"color.db"
+                    db.write_bytes(inner.read(pub["fileName"]))
+            with sqlite3.connect(db) as con:
+                blob=con.execute("SELECT Content FROM Document ORDER BY DocumentId LIMIT 1").fetchone()[0]
+                self.assertIn("color: #d32f2f", decrypt(blob,54,pub["symbol"],pub["year"]))
     def test_export(self):
         with tempfile.TemporaryDirectory() as directory:
             path = export("# Eksempel\n\n**Læs Johannes 14:28**", "Eksempel", Path(directory)/"test.jwpub")
