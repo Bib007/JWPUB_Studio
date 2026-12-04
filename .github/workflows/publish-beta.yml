@@ -1,0 +1,49 @@
+name: Publish v0.1.0-beta.1
+on:
+  push:
+    branches: ['release/v0.1.0-beta.1']
+    paths: ['.github/workflows/publish-beta.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.1.0-beta.1
+      TARGET: 8db732b45854331b8be222cfbefd2e92919cd670
+      RUN_ID: '47373175613'
+    steps:
+      - name: Verify tested build
+        run: |
+          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .head_sha)" = "$TARGET"
+          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .conclusion)" = success
+      - name: Download verified artifacts
+        run: |
+          gh run download "$RUN_ID" -n JWPUB-Studio-Windows-x64 -D windows
+          gh run download "$RUN_ID" -n JWPUB-Studio-macOS-arm64 -D mac
+          test -s windows/JWPUB-Studio.exe
+          test -s mac/JWPUB-Studio-arm64.dmg
+      - name: Publish beta
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          First public beta of JWPUB Studio — an unofficial personal manuscript editor.
+          
+          - Visual rich-text editor with fonts, headings, lists and formatting.
+          - Searchable Bible book selector and chapter/verse validation.
+          - Danish and English publication language.
+          - TXT/Markdown import, editable project files and experimental JWPUB export.
+          - Optional quick scripture-reference page.
+          
+          Both platforms passed automated unit tests and editor startup smoke tests.
+          Download the DMG for Apple Silicon Macs or the EXE for Windows x64.
+          
+          **Beta limitations:** unsigned applications; macOS notarization and Windows developer signing are not provided. JWPUB import/rendering in JW Library has not been verified for this release. Recent versions may reject unsigned JWPUB files. Verse numbering is not specifically validated against the New World Translation. Not affiliated with JW Library or jw.org.
+          EOF
+          gh release create "$TAG" windows/JWPUB-Studio.exe mac/JWPUB-Studio-arm64.dmg --target "$TARGET" --title "JWPUB Studio $TAG" --notes-file notes.md --prerelease
