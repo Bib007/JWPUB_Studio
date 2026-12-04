@@ -41,9 +41,12 @@ class ExportTests(unittest.TestCase):
                 with zipfile.ZipFile(io.BytesIO(outer.read("contents"))) as inner:
                     db=Path(directory)/"color.db"
                     db.write_bytes(inner.read(pub["fileName"]))
-            with sqlite3.connect(db) as con:
+            con=sqlite3.connect(db)
+            try:
                 blob=con.execute("SELECT Content FROM Document ORDER BY DocumentId LIMIT 1").fetchone()[0]
                 self.assertIn("color: #d32f2f", decrypt(blob,54,pub["symbol"],pub["year"]))
+            finally:
+                con.close()
     def test_export(self):
         with tempfile.TemporaryDirectory() as directory:
             path = export("# Eksempel\n\n**Læs Johannes 14:28**", "Eksempel", Path(directory)/"test.jwpub")
