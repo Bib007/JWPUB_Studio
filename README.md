@@ -16,7 +16,7 @@ JWPUB Studio is a **personal manuscript editor and experimental text-to-JWPUB co
 
 ## English quick start
 
-Open a text or Markdown file, or type directly in the visual editor. Choose the publication language (English or Danish), apply formatting, and insert scripture references with the Bible book picker. Save an editable `.jwstudio` project, or try exporting a `.jwpub` file. See [the starter template](examples/Skabelon.md). Download builds from Releases when available.
+Choose **Interface language** at the top of the editor to switch between English and Danish immediately; the choice is remembered locally. On a new installation, Danish systems default to Danish and other systems to English. Both languages use the same installer. Open a text or Markdown file, or type directly in the visual editor. Choose **Publication language** separately: it controls Bible book names in the reference picker and exported publication metadata, not the interface. Switching interface language does not alter the open manuscript, project language or export. Apply formatting, and insert scripture references with the Bible book picker. Save an editable `.jwstudio` project, or try exporting a `.jwpub` file. See [the starter template](examples/Skabelon.md). Download builds from Releases when available.
 
 ## Official JW resources
 
@@ -34,6 +34,10 @@ These links do not imply endorsement or affiliation. JWPUB Studio does not redis
 ## Dansk — tekstbehandling til personlig bibelstudie og foredrag
 
 JWPUB Studio er et uofficielt skriveværktøj til personlige foredrag, dispositioner, mødeforberedelse og studienoter. Programmet kan omdanne tekstfiler til eksperimentelle JWPUB-filer med klikbare bibelhenvisninger til JW Library. Import afhænger af JW Library-versionen.
+
+## Dansk quick start
+
+Vælg **Brugerfladesprog** øverst i editoren for straks at skifte mellem Dansk og English. Valget gemmes lokalt og huskes ved genstart; samme installationsfil indeholder begge sprog. Ved første start bruges dansk på danske systemer og engelsk på andre systemer. Vælg **Publikationssprog** separat: det bestemmer bibelbogsnavnene i henvisningsvælgeren og eksportens sprog. Brugerfladeskift ændrer ikke det åbne manuskript eller projektets publikationssprog. Åbn en tekstfil, skriv og formatér, indsæt bibelhenvisninger, gem projektet eller eksportér JWPUB.
 
 ## Visuel editor
 

@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,6 +28,8 @@ jobs:
       - run: python -m pip install -r requirements.txt pyinstaller pillow
       - name: Generate original artwork
         run: python packaging/generate_artwork.py
+      - name: Bundle Qt Danish translations
+        run: python packaging/copy_qt_translations.py
       - run: python -m unittest discover -s tests -v
       - name: Smoke test desktop editor
         env:
@@ -33,7 +37,7 @@ jobs:
         run: python -c "from PySide6.QtWidgets import QApplication; from app import Studio; app=QApplication([]); window=Studio(); window.show(); app.processEvents(); window.close()"
       - if: runner.os == 'Windows'
         name: Build Windows portable executable
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name JWPUB-Studio --icon assets/icon.ico --add-data "assets/icon.png:assets" app.py
+        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name JWPUB-Studio --icon assets/icon.ico --add-data "assets/icon.png:assets" --add-data "assets/qtbase_da.qm:assets" app.py
       - if: runner.os == 'Windows'
         name: Create Windows installer
         shell: pwsh
@@ -47,7 +51,7 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           iconutil -c icns assets/AppIcon.iconset -o assets/icon.icns
-          python -m PyInstaller --noconfirm --clean --windowed --name "JWPUB Studio" --target-architecture arm64 --icon assets/icon.icns --osx-bundle-identifier com.bib007.jwpubstudio --add-data "assets/icon.png:assets" app.py
+          python -m PyInstaller --noconfirm --clean --windowed --name "JWPUB Studio" --target-architecture arm64 --icon assets/icon.icns --osx-bundle-identifier com.bib007.jwpubstudio --add-data "assets/icon.png:assets" --add-data "assets/qtbase_da.qm:assets" app.py
           python -m pip install dmgbuild
           python -m dmgbuild -s packaging/dmg_settings.py -D app="dist/JWPUB Studio.app" -D background=assets/dmg-background.png "JWPUB Studio" dist/JWPUB-Studio-arm64.dmg
           pkgbuild --component "dist/JWPUB Studio.app" --install-location /Applications --identifier com.bib007.jwpubstudio --version 0.1.0 dist/JWPUB-Studio-arm64.pkg

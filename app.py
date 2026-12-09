@@ -8,12 +8,15 @@ from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBo
     QTextEdit,QPlainTextEdit,QTextBrowser,QLineEdit,QLabel,QPushButton,QComboBox,
     QCheckBox,QFileDialog,QMessageBox,QTabWidget,QFontComboBox,QSpinBox,QDialog,
     QDialogButtonBox,QFormLayout,QCompleter,QColorDialog,QToolButton,QMenu)
-from engine import TEMPLATE, GUIDE, DA, EN, render, export, chapter_count, verse_count, bible_href
+from engine import DA, EN, render, export, chapter_count, verse_count, bible_href
+from localization import TEMPLATE, GUIDE, tr, settings, interface_language, install_qt_language, error_text
 
 class ReferenceDialog(QDialog):
-    def __init__(self, language, selection="", parent=None):
+    def __init__(self, language, selection="", parent=None, ui_language="en"):
         super().__init__(parent)
-        self.setWindowTitle("Indsæt bibelhenvisning")
+        self.ui_language = ui_language
+        t = lambda key: tr(self.ui_language, key)
+        self.setWindowTitle(t("Indsæt bibelhenvisning"))
         form = QFormLayout(self)
         self.book = QComboBox()
         self.book.setEditable(True)
@@ -25,16 +28,18 @@ class ReferenceDialog(QDialog):
         self.chapter, self.first, self.last = (QSpinBox() for _ in range(3))
         self.label = QLineEdit(selection)
         self.example = QLabel()
-        form.addRow("Bibelbog (søg):", self.book)
-        form.addRow("Kapitel:", self.chapter)
-        form.addRow("Fra vers:", self.first)
-        form.addRow("Til vers:", self.last)
-        form.addRow("Linktekst (valgfri):", self.label)
+        form.addRow(t("Bibelbog (søg):"), self.book)
+        form.addRow(t("Kapitel:"), self.chapter)
+        form.addRow(t("Fra vers:"), self.first)
+        form.addRow(t("Til vers:"), self.last)
+        form.addRow(t("Linktekst (valgfri):"), self.label)
         form.addRow(self.example)
-        hint=QLabel("Kontrolleret mod almindelig versnummerering; enkelte oversættelser kan afvige.")
+        hint=QLabel(t("Kontrolleret mod almindelig versnummerering; enkelte oversættelser kan afvige."))
         hint.setWordWrap(True)
         form.addRow(hint)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        self.buttons.button(QDialogButtonBox.StandardButton.Ok).setText(t("OK"))
+        self.buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(t("Annuller"))
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
         form.addRow(self.buttons)
@@ -66,7 +71,7 @@ class ReferenceDialog(QDialog):
     def refresh(self):
         b=self.book_id()
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(bool(b))
-        self.example.setText(self.reference_text() if b else "Vælg en bibelbog fra listen")
+        self.example.setText(self.reference_text() if b else tr(self.ui_language, "Vælg en bibelbog fra listen"))
     def reference_text(self):
         b=self.book_id()
         name=self.book.itemText(b-1) if b else ""
@@ -76,23 +81,34 @@ class ReferenceDialog(QDialog):
         return bible_href(self.book_id(),self.chapter.value(),self.first.value(),self.last.value()), self.label.text().strip() or self.reference_text()
 
 class Studio(QMainWindow):
-    def __init__(self):
+    def __init__(self, store=None):
         super().__init__()
-        self.setWindowTitle("JWPUB Studio — Visual editor")
+        self.store = store if store is not None else settings()
+        self.ui_language = interface_language(self.store)
+        install_qt_language(self.ui_language)
+        self._texts = []
+        self.bind(self, "JWPUB Studio — Visuel editor", "setWindowTitle")
         self.resize(1100,760)
         root=QWidget()
         layout=QVBoxLayout(root)
         filebar=QHBoxLayout()
         for label, fn in [("Åbn",self.open_file),("Gem projekt",self.save_project),("Formateringsguide",self.guide),("Eksportér JWPUB",self.export_file)]:
-            b=QPushButton(label); b.clicked.connect(fn); filebar.addWidget(b)
+            b=self.bind(QPushButton(),label); b.clicked.connect(fn); filebar.addWidget(b)
         layout.addLayout(filebar)
         meta=QHBoxLayout()
-        self.title=QLineEdit("Mit foredrag")
+        self.title=QLineEdit(self.t("Mit foredrag"))
         self.language=QComboBox()
         self.language.addItem("Dansk",54); self.language.addItem("English",0)
-        self.quick=QCheckBox("Bibelvers-menu"); self.quick.setChecked(True)
-        meta.addWidget(QLabel("Bogtitel:")); meta.addWidget(self.title,1)
-        meta.addWidget(QLabel("Publikationssprog:")); meta.addWidget(self.language); meta.addWidget(self.quick)
+        self.language.setCurrentIndex(0 if self.ui_language == "da" else 1)
+        self.bind(self.language,"Publikationssprog bestemmer bibelbogsnavne og eksportens sprog.","setToolTip")
+        self.quick=self.bind(QCheckBox(),"Bibelvers-menu"); self.quick.setChecked(True)
+        self.interface=QComboBox()
+        self.interface.addItem("Dansk","da"); self.interface.addItem("English","en")
+        self.interface.setCurrentIndex(self.interface.findData(self.ui_language))
+        self.bind(self.interface,"Brugerfladesprog ændrer kun menuer og dialoger, ikke projektet.","setToolTip")
+        meta.addWidget(self.bind(QLabel(),"Brugerfladesprog:")); meta.addWidget(self.interface)
+        meta.addWidget(self.bind(QLabel(),"Bogtitel:")); meta.addWidget(self.title,1)
+        meta.addWidget(self.bind(QLabel(),"Publikationssprog:")); meta.addWidget(self.language); meta.addWidget(self.quick)
         layout.addLayout(meta)
         tools=QHBoxLayout()
         self.font=QFontComboBox()
@@ -100,7 +116,14 @@ class Studio(QMainWindow):
         self.size=QComboBox(); self.size.setEditable(True); self.size.addItems(["10","12","14","16","18","20","24","28","32","36","48"])
         self.size.setCurrentText("14")
         self.size.currentTextChanged.connect(self.font_size)
-        self.style=QComboBox(); self.style.addItems(["Afsnit","Overskrift 1","Overskrift 2","Overskrift 3"])
+        self.style=QComboBox()
+        for key in ["Afsnit","Overskrift 1","Overskrift 2","Overskrift 3"]:
+            self.style.addItem(self.t(key))
+            index=self.style.count()-1
+            self._texts.append((lambda text,i=index:self.style.setItemText(i,text),key))
+        self.bind(self.style,"Afsnitstype","setToolTip")
+        self.bind(self.font,"Skrifttype","setToolTip")
+        self.bind(self.size,"Skriftstørrelse","setToolTip")
         self.style.activated.connect(self.heading)
         tools.addWidget(self.style); tools.addWidget(self.font,1); tools.addWidget(self.size)
         self.editor=QTextEdit()
@@ -112,49 +135,82 @@ class Studio(QMainWindow):
             ("• Liste",lambda:self.list_style(QTextListFormat.Style.ListDisc),None),
             ("1. Liste",lambda:self.list_style(QTextListFormat.Style.ListDecimal),None),
             ("Bibelhenvisning…",self.reference,None)]:
-            b=QPushButton(label); b.clicked.connect(fn)
+            b=self.bind(QPushButton(),label); b.clicked.connect(fn)
+            self.bind(b,{"B":"Fed","I":"Kursiv","U":"Understreget"}.get(label,label),"setToolTip")
             if shortcut: b.setShortcut(QKeySequence(shortcut))
             tools.addWidget(b)
         self.color_button=QToolButton()
-        self.color_button.setText("Tekstfarve")
-        self.color_button.setToolTip("Skift farve på markeret tekst eller næste tekst du skriver")
+        self.bind(self.color_button,"Tekstfarve")
+        self.bind(self.color_button,"Skift farve på markeret tekst eller næste tekst du skriver","setToolTip")
         self.color_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         color_menu=QMenu(self.color_button)
-        color_menu.addAction("Automatisk (tema)", self.reset_text_color)
+        self.bind(color_menu.addAction("", self.reset_text_color),"Automatisk (tema)")
         color_menu.addSeparator()
         for name, value in [("Sort","#000000"),("Grå","#777777"),("Rød","#d32f2f"),
                             ("Orange","#e67e22"),("Guld","#b8860b"),("Grøn","#258447"),
                             ("Turkis","#008b8b"),("Blå","#2878c8"),("Lilla","#8854c0"),
                             ("Pink","#c43f87"),("Hvid","#ffffff")]:
             swatch=QPixmap(16,16); swatch.fill(QColor(value))
-            action=color_menu.addAction(QIcon(swatch),name)
+            action=self.bind(color_menu.addAction(QIcon(swatch),self.t(name)),name)
             action.triggered.connect(lambda checked=False, v=value:self.apply_text_color(QColor(v)))
         color_menu.addSeparator()
-        color_menu.addAction("Vælg egen farve…",self.choose_text_color)
+        self.bind(color_menu.addAction("",self.choose_text_color),"Vælg egen farve…")
         self.color_button.setMenu(color_menu)
         tools.addWidget(self.color_button)
         layout.addLayout(tools)
         self.tabs=QTabWidget()
-        self.markdown=QPlainTextEdit(TEMPLATE)
+        self.markdown=QPlainTextEdit(self.t(TEMPLATE))
         self.preview=QTextBrowser(); self.preview.setOpenLinks(False); self.preview.setOpenExternalLinks(False)
-        self.editor.setHtml(str(render(TEMPLATE)[0]))
-        self.tabs.addTab(self.editor,"Visuel editor")
-        self.tabs.addTab(self.markdown,"Markdown")
-        self.tabs.addTab(self.preview,"Eksportvisning")
+        self.editor.setHtml(str(render(self.t(TEMPLATE))[0]))
+        for widget,key in [(self.editor,"Visuel editor"),(self.markdown,"Markdown"),(self.preview,"Eksportvisning")]:
+            index=self.tabs.addTab(widget,self.t(key))
+            self._texts.append((lambda text,i=index:self.tabs.setTabText(i,text),key))
         layout.addWidget(self.tabs,1)
         convert=QHBoxLayout()
-        b=QPushButton("Indlæs Markdown i visuel editor"); b.clicked.connect(self.apply_markdown); convert.addWidget(b)
-        convert.addWidget(QLabel("Markdown er et separat kladdeområde. Indlæs det før eksport."),1)
+        b=self.bind(QPushButton(),"Indlæs Markdown i visuel editor"); b.clicked.connect(self.apply_markdown); convert.addWidget(b)
+        convert.addWidget(self.bind(QLabel(),"Markdown er et separat kladdeområde. Indlæs det før eksport."),1)
         layout.addLayout(convert)
         self.status=QLabel(); layout.addWidget(self.status)
-        warning=QLabel("Uofficielt værktøj · JWPUB-eksport er eksperimentel · skrifttyper og layout kan afvige i JW Library.")
+        warning=self.bind(QLabel(),"Uofficielt værktøj · JWPUB-eksport er eksperimentel · skrifttyper og layout kan afvige i JW Library.")
         warning.setWordWrap(True); layout.addWidget(warning)
         self.setCentralWidget(root)
         self.timer=QTimer(self); self.timer.setSingleShot(True); self.timer.setInterval(200)
         self.timer.timeout.connect(self.refresh)
         self.editor.textChanged.connect(lambda:self.timer.start())
         self.tabs.currentChanged.connect(lambda _:self.refresh())
+        self.interface.currentIndexChanged.connect(self.change_interface)
         self.refresh()
+    def t(self,key,**values):
+        return tr(self.ui_language,key,**values)
+    def bind(self,widget,key,setter="setText"):
+        fn=getattr(widget,setter)
+        self._texts.append((fn,key))
+        fn(self.t(key))
+        return widget
+    def change_interface(self,index):
+        language=self.interface.itemData(index)
+        if language not in ("da","en") or language == self.ui_language:
+            return
+        self.ui_language=language
+        self.store.setValue("interfaceLanguage",language)
+        self.store.sync()
+        install_qt_language(language)
+        for setter,key in self._texts:
+            setter(self.t(key))
+        self.refresh()
+    def message(self,kind,title,body,question=False):
+        box=QMessageBox(self)
+        box.setWindowTitle(self.t(title)); box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText(self.t(body)); box.setIcon(kind)
+        if question:
+            box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            box.button(QMessageBox.StandardButton.Yes).setText(self.t("Ja"))
+            box.button(QMessageBox.StandardButton.No).setText(self.t("Nej"))
+            box.setDefaultButton(QMessageBox.StandardButton.No)
+        else:
+            box.setStandardButtons(QMessageBox.StandardButton.Ok)
+            box.button(QMessageBox.StandardButton.Ok).setText(self.t("OK"))
+        return box.exec()
     def apply_text_color(self,color):
         if not color.isValid():
             return
@@ -164,7 +220,7 @@ class Studio(QMainWindow):
         self.editor.mergeCurrentCharFormat(fmt)
         self.editor.setFocus()
     def choose_text_color(self):
-        color=QColorDialog.getColor(self.editor.textColor(),self,"Vælg tekstfarve")
+        color=QColorDialog.getColor(self.editor.textColor(),self,self.t("Vælg tekstfarve"),QColorDialog.ColorDialogOption.DontUseNativeDialog)
         self.apply_text_color(color)
     def reset_text_color(self):
         self.tabs.setCurrentIndex(0)
@@ -217,7 +273,7 @@ class Studio(QMainWindow):
     def reference(self):
         self.tabs.setCurrentIndex(0)
         cursor=self.editor.textCursor()
-        dialog=ReferenceDialog(self.language.currentData(),cursor.selectedText(),self)
+        dialog=ReferenceDialog(self.language.currentData(),cursor.selectedText(),self,self.ui_language)
         if dialog.exec()==QDialog.DialogCode.Accepted:
             href,label=dialog.result_link()
             fmt=QTextCharFormat(); fmt.setAnchor(True); fmt.setAnchorHref(href); fmt.setFontUnderline(True)
@@ -228,12 +284,12 @@ class Studio(QMainWindow):
     def refresh(self):
         soup,refs=render(self.editor.toHtml(),rich=True)
         self.preview.setHtml(str(soup))
-        self.status.setText(f"{len(refs)} unikke gyldige henvisninger (almindelig versnummerering)")
+        self.status.setText(self.t("{count} unikke gyldige henvisninger (almindelig versnummerering)",count=len(refs)))
     def apply_markdown(self):
-        if QMessageBox.question(self,"Indlæs Markdown","Erstat indholdet i den visuelle editor med Markdown-kladden?")==QMessageBox.StandardButton.Yes:
+        if self.message(QMessageBox.Icon.Question,"Indlæs Markdown","Erstat indholdet i den visuelle editor med Markdown-kladden?",question=True)==QMessageBox.StandardButton.Yes:
             self.editor.setHtml(str(render(self.markdown.toPlainText())[0])); self.tabs.setCurrentIndex(0)
     def open_file(self):
-        name,_=QFileDialog.getOpenFileName(self,"Åbn manuskript","","Manuskript (*.txt *.md *.jwstudio)")
+        name,_=QFileDialog.getOpenFileName(self,self.t("Åbn manuskript"),"",self.t("Manuskript (*.txt *.md *.jwstudio)"),options=QFileDialog.Option.DontUseNativeDialog)
         if not name:return
         try:
             raw=Path(name).read_text(encoding="utf-8-sig")
@@ -244,25 +300,25 @@ class Studio(QMainWindow):
                 self.markdown.setPlainText(raw); self.editor.setHtml(str(render(raw)[0]))
                 self.title.setText(next((x[2:].strip() for x in raw.splitlines() if x.startswith("# ")),Path(name).stem))
             self.tabs.setCurrentIndex(0)
-        except Exception as exc: QMessageBox.critical(self,"Kunne ikke åbne",str(exc))
+        except Exception as exc: self.message(QMessageBox.Icon.Critical,"Kunne ikke åbne",error_text(self.ui_language,exc,"Filen kunne ikke læses eller indeholder et ugyldigt projekt."))
     def save_project(self):
-        name,_=QFileDialog.getSaveFileName(self,"Gem redigerbart projekt","manuskript.jwstudio","JWPUB Studio (*.jwstudio)")
+        name,_=QFileDialog.getSaveFileName(self,self.t("Gem redigerbart projekt"),self.t("manuskript.jwstudio"),self.t("JWPUB Studio (*.jwstudio)"),options=QFileDialog.Option.DontUseNativeDialog)
         if not name:return
         try:
             Path(name).write_text(json.dumps({"title":self.title.text(),"language":self.language.currentData(),"quick":self.quick.isChecked(),"html":self.editor.toHtml(),"markdown":self.markdown.toPlainText()},ensure_ascii=False),encoding="utf-8")
-        except Exception as exc: QMessageBox.critical(self,"Kunne ikke gemme",str(exc))
+        except Exception as exc: self.message(QMessageBox.Icon.Critical,"Kunne ikke gemme",error_text(self.ui_language,exc,"Filen kunne ikke gemmes. Kontrollér placering og tilladelser."))
     def guide(self):
-        box=QMessageBox(self); box.setWindowTitle("Formateringsguide"); box.setTextFormat(Qt.TextFormat.PlainText); box.setText(GUIDE); box.exec()
+        self.message(QMessageBox.Icon.Information,"Formateringsguide",GUIDE)
     def export_file(self):
         if self.tabs.currentIndex()==1:
-            QMessageBox.information(self,"Markdown","Indlæs Markdown-kladden i den visuelle editor før eksport."); return
-        name,_=QFileDialog.getSaveFileName(self,"Gem JWPUB","Foredrag.jwpub","JWPUB (*.jwpub)")
+            self.message(QMessageBox.Icon.Information,"Markdown","Indlæs Markdown-kladden i den visuelle editor før eksport."); return
+        name,_=QFileDialog.getSaveFileName(self,self.t("Gem JWPUB"),self.t("Foredrag.jwpub"),self.t("JWPUB (*.jwpub)"),options=QFileDialog.Option.DontUseNativeDialog)
         if not name:return
         if not name.lower().endswith(".jwpub"):name+=".jwpub"
         try:
             export(self.editor.toHtml(),self.title.text(),name,self.language.currentData(),self.quick.isChecked(),rich=True)
-            QMessageBox.information(self,"Eksport gennemført","Filen har bestået interne kontroller. Import i JW Library er ikke garanteret.")
-        except Exception as exc: QMessageBox.critical(self,"Eksport mislykkedes",str(exc))
+            self.message(QMessageBox.Icon.Information,"Eksport gennemført","Filen har bestået interne kontroller. Import i JW Library er ikke garanteret.")
+        except Exception as exc: self.message(QMessageBox.Icon.Critical,"Eksport mislykkedes",error_text(self.ui_language,exc,"JWPUB-filen kunne ikke oprettes. Kontrollér placering, titel og manuskript."))
 
 if __name__=="__main__":
     app=QApplication(sys.argv); app.setApplicationName("JWPUB Studio")
