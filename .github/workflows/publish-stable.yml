@@ -1,0 +1,54 @@
+name: Publish v0.1.0 Stable
+on:
+  push:
+    branches: ['release/v0.1.0']
+    paths: ['.github/workflows/publish-stable.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.1.0
+      TARGET: 2b8e0b4fff6b7756a8f655c7375d373bc0da2f80
+      RUN_ID: '48387180455'
+    steps:
+      - name: Require successful merged main build
+        run: |
+          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .head_sha)" = "$TARGET"
+          gh run watch "$RUN_ID" --exit-status --interval 15
+          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .conclusion)" = success
+      - name: Download verified artifacts
+        run: |
+          gh run download "$RUN_ID" -n JWPUB-Studio-Windows-x64 -D windows
+          gh run download "$RUN_ID" -n JWPUB-Studio-macOS-arm64 -D mac
+          test -s windows/JWPUB-Studio.exe
+          test -s windows/JWPUB-Studio-Windows-Setup.exe
+          test -s mac/JWPUB-Studio-arm64.dmg
+          test -s mac/JWPUB-Studio-arm64.pkg
+      - name: Publish stable
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 0
+          fi
+          cat > notes.md <<'EOF'
+          ## JWPUB Studio v0.1.0 — first stable desktop release
+          - Full English and Danish interface, switched independently from publication language and remembered locally.
+          - English default on non-Danish systems.
+          - Visual rich-text editor with text colors, headings, lists and scripture reference picker.
+          - Local editable projects and experimental JWPUB export.
+          - Improved app icon and installation options.
+          
+          ## Downloads
+          - Mac (Apple Silicon): JWPUB-Studio-arm64.dmg (recommended) or JWPUB-Studio-arm64.pkg.
+          - Windows (x64): JWPUB-Studio-Windows-Setup.exe (recommended) or JWPUB-Studio.exe (portable).
+          
+          ## Verification and limitations
+          Both platforms must pass automated tests, editor startup checks and packaging before release. Actual JW Library import and rendering are not covered by automated export tests. JWPUB export remains experimental; recent JW Library versions may reject unsigned publications. Installers are not signed with developer certificates or notarized. JWPUB Studio is independent and unofficial.
+          EOF
+          gh release create "$TAG" windows/JWPUB-Studio.exe windows/JWPUB-Studio-Windows-Setup.exe mac/JWPUB-Studio-arm64.dmg mac/JWPUB-Studio-arm64.pkg --target "$TARGET" --title "JWPUB Studio $TAG" --notes-file notes.md --latest
