@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bib007.github.io/JWPUB_Studio/sitemap.xml
