@@ -1,0 +1,79 @@
+name: Publish approved v0.1.1 prerelease
+on:
+  push:
+    branches: ['release/v0.1.1-prerelease']
+permissions:
+  actions: read
+  contents: write
+concurrency: preview-v011
+jobs:
+  publish-preview:
+    if: github.repository == 'Bib007/JWPUB_Studio' && github.ref == 'refs/heads/release/v0.1.1-prerelease'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: Bib007/JWPUB_Studio
+      COMMIT: ff37b3cf86dfb9848e4c8cc3940778e7df5fab5f
+      RUN: '49288608482'
+    steps:
+      - name: Verify the approved PR, four green builds and exact artifact set
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/pulls/3 --jq .head.sha)" = "$COMMIT"
+          gh api repos/$GH_REPO/actions/runs/$RUN > run.json
+          jq -e --arg sha "$COMMIT" '.head_sha == $sha and .conclusion == "success" and .event == "pull_request" and .head_repository.full_name == "Bib007/JWPUB_Studio" and .path == ".github/workflows/build.yml"' run.json
+          gh api repos/$GH_REPO/actions/runs/$RUN/jobs --jq '.jobs[] | select(.conclusion=="success") | .name' > jobs
+          mkdir assets
+          for target in Windows-arm64 Windows-x64 macOS-arm64 macOS-x86_64; do
+            grep -F "$target" jobs
+            gh run download "$RUN" --name "JWPUB-Studio-$target" --dir assets
+          done
+          printf '%s\n' JWPUB-Studio-Windows-{arm64,x64}-{Portable,Setup}.exe JWPUB-Studio-macOS-{arm64,x86_64}.{dmg,pkg} | sort > expected
+          find assets -maxdepth 1 -type f -size +0c -printf '%f\n' | sort > actual
+          diff -u expected actual
+          test "$(find assets -mindepth 1 | wc -l)" = 8
+          sha256sum assets/*
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v0.1.0
+      - name: Stage all eight files and publish as prerelease only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'END_NOTES'
+          ## JWPUB Studio v0.1.1 • Preview
+          
+          This is a **prerelease** for testing. [v0.1.0 remains the stable version](https://github.com/Bib007/JWPUB_Studio/releases/tag/v0.1.0). Back up your editable projects before testing.
+          
+          ### Choose your download
+          
+          | Platform | Recommended | Alternative |
+          |---|---|---|
+          | Windows · Intel or AMD 64-bit | Windows-x64-Setup.exe | Windows-x64-Portable.exe |
+          | Windows · ARM64 | Windows-arm64-Setup.exe | Windows-arm64-Portable.exe |
+          | Mac · Apple Silicon | macOS-arm64.dmg | macOS-arm64.pkg |
+          | Mac · Intel | macOS-x86_64.dmg | macOS-x86_64.pkg |
+          
+          All eight names start with **JWPUB-Studio-**. Windows users can check Settings → System → About. Mac users can check About This Mac. Packages are not developer-signed or notarized.
+          
+          ### What changed
+          
+          - A four-step introduction for everyone, including users updating from v0.1.0. Resume after an interruption or reopen from Settings.
+          - A refreshed editor and 14 interface languages. Publication language remains separate, with Danish and English available.
+          - PNG and JPEG support in editable projects with proportional sizing and alignment. Try the [five fictional examples](https://github.com/Bib007/JWPUB_Studio/tree/v0.1.1/examples).
+          - Optional daily checks for stable releases, manual checks and platform-specific downloads.
+          
+          ### Testing and limitations
+          
+          [Native CI results](https://github.com/Bib007/JWPUB_Studio/actions/runs/49288608482) · [Compatibility notes](https://github.com/Bib007/JWPUB_Studio/blob/v0.1.1/docs/compatibility.md) · [Report a problem](https://github.com/Bib007/JWPUB_Studio/issues)
+          
+          Two inline PNGs rendered in a manual fixture test on JW Library 15.3.1 on Mac. JPEG display and other clients remain unverified. No custom library covers. Older editors can strip project images. Images can retain original metadata. Translations are open for review.
+          
+          JWPUB Studio is independent and unofficial. JW Library compatibility is not guaranteed.
+          END_NOTES
+          gh release create v0.1.1 assets/* --title 'JWPUB Studio v0.1.1 — Prerelease' --notes-file notes.md --target "$COMMIT" --draft --prerelease --latest=false
+          gh release view v0.1.1 --json isDraft,isPrerelease,targetCommitish,assets | jq -e --arg sha "$COMMIT" '.isDraft and .isPrerelease and .targetCommitish == $sha and (.assets | length == 8)'
+          gh release edit v0.1.1 --draft=false --prerelease --latest=false
+          gh api repos/$GH_REPO/releases/tags/v0.1.1 | jq -e '.prerelease and (.draft | not) and (.assets | length == 8)'
+          test "$(gh api repos/$GH_REPO/commits/v0.1.1 --jq .sha)" = "$COMMIT"
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v0.1.0
