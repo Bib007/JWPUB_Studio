@@ -19,14 +19,14 @@
 
 ## Choose a download
 
-[Stable releases](https://github.com/Bib007/JWPUB_Studio/releases) currently cover Windows x64 and Apple Silicon. **v0.1.1 is in development.** The following are planned names for [CI artifacts](https://github.com/Bib007/JWPUB_Studio/actions), subject to successful builds.
+**[v0.1.1 Stable](https://github.com/Bib007/JWPUB_Studio/releases/tag/v0.1.1)** · Choose your computer below. [SHA-256 checksums](https://github.com/Bib007/JWPUB_Studio/releases/download/v0.1.1/SHA256SUMS.txt)
 
 | Computer | Recommended | Alternative |
 |---|---|---|
-| Windows · Intel or AMD 64-bit | JWPUB-Studio-Windows-x64-Setup.exe | JWPUB-Studio-Windows-x64-Portable.exe |
-| Windows · ARM64 | JWPUB-Studio-Windows-arm64-Setup.exe | JWPUB-Studio-Windows-arm64-Portable.exe |
-| Mac · Apple Silicon | JWPUB-Studio-macOS-arm64.dmg | JWPUB-Studio-macOS-arm64.pkg |
-| Mac · Intel | JWPUB-Studio-macOS-x86_64.dmg | JWPUB-Studio-macOS-x86_64.pkg |
+| Windows · Intel or AMD 64-bit | [Setup](https://github.com/Bib007/JWPUB_Studio/releases/download/v0.1.1/JWPUB-Studio-Windows-x64-Setup.exe) | [Portable](https://github.com/Bib007/JWPUB_Studio/releases/download/v0.1.1/JWPUB-Studio-Windows-x64-Portable.exe) |
+| Windows · ARM64 | [Setup](https://github.com/Bib007/JWPUB_Studio/releases/download/v0.1.1/JWPUB-Studio-Windows-arm64-Setup.exe) | [Portable](https://github.com/Bib007/JWPUB_Studio/releases/download/v0.1.1/JWPUB-Studio-Windows-arm64-Portable.exe) |
+| Mac · Apple Silicon | [DMG](https://github.com/Bib007/JWPUB_Studio/releases/download/v0.1.1/JWPUB-Studio-macOS-arm64.dmg) | [PKG](https://github.com/Bib007/JWPUB_Studio/releases/download/v0.1.1/JWPUB-Studio-macOS-arm64.pkg) |
+| Mac · Intel | [DMG](https://github.com/Bib007/JWPUB_Studio/releases/download/v0.1.1/JWPUB-Studio-macOS-x86_64.dmg) | [PKG](https://github.com/Bib007/JWPUB_Studio/releases/download/v0.1.1/JWPUB-Studio-macOS-x86_64.pkg) |
 
 On Windows, check **Settings → System → About → System type**. Run Setup for a per-user installation or launch Portable directly. On Mac, check **About This Mac** for Chip or Processor. Open the DMG and drag the app to Applications, or use the PKG installer. These builds lack developer certificates and Apple notarization.
 
@@ -56,6 +56,8 @@ These are original fictional outlines. The illustration is a concept, not a JW L
 - [Two short talks](examples/05.jwstudio) · two short talks
 
 ## Dansk
+
+[Hent v0.1.1 Stable](#choose-a-download) til Windows eller Mac. På Windows kan du vælge mellem installation og en bærbar version. På Mac skal du vælge Apple Silicon eller Intel under **Om denne Mac**.
 
 Åbn en tekstfil eller et af eksemplerne. Vælg brugerfladesprog under **Indstillinger** og publikationssprog i editoren. Vælg **Billede** for at indsætte en PNG eller JPEG. Gem som .jwstudio, så du kan redigere videre. Eksport til JWPUB er eksperimentel. Vi har set begge PNG-billeder i ét prøveforedrag i JW Library 15.3.1 på Mac. Biblioteksforsider er ikke bekræftet.
 
