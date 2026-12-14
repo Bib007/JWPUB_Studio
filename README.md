@@ -3,7 +3,7 @@
 <h1 align="center">JWPUB Studio</h1>
 <p align="center">Write personal talks and study notes. Format your manuscript, link Bible passages and export an experimental JWPUB on Windows or Mac.</p>
 
-<p align="center"><a href="https://github.com/Bib007/JWPUB_Studio/releases/latest">Stable download</a> · <a href="examples">Example projects</a> · <a href="https://github.com/Bib007/JWPUB_Studio/issues">Report an issue</a> · <a href="docs/compatibility.md">Compatibility</a> · <a href="#dansk">Dansk</a></p>
+<p align="center"><a href="https://bib007.github.io/JWPUB_Studio/">Website</a> · <a href="https://bib007.github.io/JWPUB_Studio/da/">Dansk hjemmeside</a> · <a href="https://github.com/Bib007/JWPUB_Studio/releases/latest">Stable download</a> · <a href="examples">Example projects</a> · <a href="https://github.com/Bib007/JWPUB_Studio/issues">Report an issue</a> · <a href="docs/compatibility.md">Compatibility</a> · <a href="#dansk">Dansk</a></p>
 
 **Independent, unofficial project.** JW Library may reject personal publications or render them differently. Compatibility is not guaranteed.
 
