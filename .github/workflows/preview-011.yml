@@ -15,7 +15,36 @@ jobs:
       SOURCE: ff37b3cf86dfb9848e4c8cc3940778e7df5fab5f
       RUN: '49288608482'
     steps:
-      - run: |
-          gh api repos/$GH_REPO/releases --jq '.[] | [.id,.tag_name,.draft,.prerelease,.target_commitish,(.assets|length)]'
-          gh api repos/$GH_REPO/releases/481640100 --jq '.assets[].name'
-          gh api repos/$GH_REPO/releases/latest --jq .tag_name
+      - name: Verify tested revision and packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh run view "$RUN" --json headSha,conclusion --jq '.headSha+" "+.conclusion')" = "$SOURCE success"
+          gh run download "$RUN" -p 'JWPUB-Studio-*' -D packages
+          mkdir assets
+          for arch in arm64 x64; do
+            for kind in Setup Portable; do
+              cp "packages/JWPUB-Studio-Windows-$arch/JWPUB-Studio-Windows-$arch-$kind.exe" assets/
+            done
+          done
+          for arch in arm64 x86_64; do
+            for ext in dmg pkg; do
+              cp "packages/JWPUB-Studio-macOS-$arch/JWPUB-Studio-macOS-$arch.$ext" assets/
+            done
+          done
+          cd assets
+          for f in *; do test -s "$f"; done
+          sha256sum * > SHA256SUMS.txt
+      - name: Verify public downloads
+        run: |
+          gh api repos/$GH_REPO/releases/481640041 > release.json
+          jq -e '.draft==false and .prerelease and .tag_name=="v0.1.1"' release.json
+          jq -r '.assets[] | [.digest,.name] | @tsv' release.json
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v0.1.0
+          cd assets
+          while read hash file; do
+            jq -e --arg h "sha256:$hash" --arg f "$file" 'any(.assets[]; .name==$f and .digest==$h)' ../release.json
+          done < SHA256SUMS.txt
+          if jq -e '.assets|length==8' ../release.json; then
+            gh api --method POST -H 'Content-Type: text/plain' --input SHA256SUMS.txt "https://uploads.github.com/repos/$GH_REPO/releases/481640041/assets?name=SHA256SUMS.txt" --jq .state
+          fi
