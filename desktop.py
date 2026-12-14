@@ -1,5 +1,6 @@
 """First run, preferences and non-blocking release check."""
 import time
+from PySide6.QtWidgets import QTextEdit
 import base64
 from datetime import datetime
 from PySide6.QtCore import Qt, QThread, Signal, QUrl
@@ -21,6 +22,22 @@ QTabWidget::pane { border: 0; }
 QTabBar::tab { padding: 8px 14px; }
 QTabBar::tab:selected { border-bottom: 3px solid #508dd5; }
 """
+
+
+class Editor(QTextEdit):
+    """Only allow images from the validated insertion and project paths."""
+    def insertFromMimeData(self, source):
+        if source.hasHtml():
+            from engine import render
+            try:
+                soup, _ = render(source.html(), rich=True)
+                for image in soup.find_all("img"):
+                    image.decompose()
+                self.insertHtml(str(soup))
+                return
+            except ValueError:
+                pass
+        self.insertPlainText(source.text())
 
 
 def panel(window, title):

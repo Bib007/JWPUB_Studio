@@ -54,6 +54,8 @@ jobs:
       - name: Bundle Qt Danish translations
         run: python packaging/copy_qt_translations.py
       - if: matrix.name == 'Windows-x64'
+        env:
+          QT_QPA_PLATFORM: windows
         run: python capture.py
       - if: matrix.name == 'Windows-x64'
         uses: actions/upload-artifact@v4

@@ -6,13 +6,17 @@ import tempfile
 from pathlib import Path
 from PIL import Image
 from PySide6.QtCore import QSettings
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QIcon, QFont, QFontMetrics
 from PySide6.QtWidgets import QApplication
 from app import Studio
 from desktop import Welcome, release_dialog
 from engine import render
 
 app = QApplication([])
+if app.platformName() == "windows":
+    app.setFont(QFont("Segoe UI", 10))
+if not QFontMetrics(app.font()).inFont("A"):
+    raise RuntimeError("Cannot capture without a usable UI font")
 app.setWindowIcon(QIcon("assets/icon.png"))
 folder = tempfile.TemporaryDirectory()
 prefs = QSettings(folder.name + "/prefs.ini", QSettings.Format.IniFormat)

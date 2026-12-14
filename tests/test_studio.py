@@ -12,7 +12,9 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication, QFileDialog
 from PIL import Image
 from app import Studio
-from desktop import Welcome
+from desktop import Welcome, picture, release_dialog
+from PySide6.QtWidgets import QDialog, QPlainTextEdit, QSpinBox, QComboBox
+from PySide6.QtGui import QTextCursor
 from engine import export, render
 from catalog import LANGUAGES, MESSAGES
 from localization import EN
@@ -59,6 +61,39 @@ class Integration(unittest.TestCase):
                 self.assertEqual(self.settings().value("color"),"#2878c8")
             self.assertEqual(self.settings().value("interfaceLanguage"),"es")
             w.close()
+
+    def test_image_controls_and_plain_notes(self):
+        w = Studio(self.store)
+        self.addCleanup(w.close)
+        path = self.root / "source.png"
+        Image.new("RGB", (200,100), "navy").save(path)
+        w.editor.setPlainText("BeforeAfter")
+        cursor = w.editor.textCursor()
+        cursor.setPosition(6)
+        w.editor.setTextCursor(cursor)
+        with patch.object(QFileDialog, "getOpenFileName", return_value=(str(path),"")), \
+                patch.object(QDialog, "exec", return_value=QDialog.DialogCode.Accepted):
+            picture(w)
+        path.unlink()
+        self.assertEqual(w.editor.toPlainText(), "Before\n\ufffc\nAfter")
+        cursor = w.editor.textCursor()
+        cursor.setPosition(8)
+        w.editor.setTextCursor(cursor)
+
+        def resize(dialog):
+            dialog.findChild(QSpinBox).setValue(80)
+            dialog.findChild(QComboBox).setCurrentIndex(2)
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(QDialog,"exec",new=resize):
+            picture(w)
+        soup, _ = render(w.editor.toHtml(),True)
+        self.assertEqual((soup.img["width"],soup.img["height"]),("80","40"))
+        self.assertEqual(soup.img.parent.get("align"),"right")
+        self.assertEqual(len(soup.find_all("img")),1)
+        notes = '<a href="file:///example">example</a>'
+        dlg = release_dialog(w,dict(tag_name="v0.1.2",body=notes))
+        self.assertEqual(dlg.findChild(QPlainTextEdit).toPlainText(),notes)
 
     def test_media(self):
         w = Studio(self.store)
