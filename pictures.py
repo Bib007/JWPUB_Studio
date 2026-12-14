@@ -45,7 +45,7 @@ def clean(tag, budget):
     kind, w, h = inspect_image(raw)
     budget[0] -= 1
     budget[1] -= w * h
-    if budget[1] < 0 or prefix != f"data:image/{kind};base64,":
+    if budget[1] < 0 or prefix != f"data:image/{kind};base64":
         raise ValueError("Invalid image")
     requested = float(tag.get("width", min(w, 640)))
     if not 0 < requested <= 100000:

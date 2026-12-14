@@ -103,6 +103,9 @@ def parse_href(href):
 
 def render(text, rich=False):
     soup = BeautifulSoup(text if rich else MD.render(text), "html.parser")
+    if not rich:
+        for image in soup.find_all("img"):
+            image.replace_with(image.get("alt", ""))
     if rich:
         # Keep document body only; remove potentially active/external content.
         if soup.body:

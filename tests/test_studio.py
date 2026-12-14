@@ -14,7 +14,8 @@ from PIL import Image
 from app import Studio
 from desktop import Welcome
 from engine import export, render
-from catalog import LANGUAGES
+from catalog import LANGUAGES, MESSAGES
+from localization import EN
 from jwpub_toolkit.crypto import decrypt
 from pictures import uri
 import updates
@@ -66,6 +67,7 @@ class Integration(unittest.TestCase):
         failure.start()
         self.addCleanup(failure.stop)
         for language in LANGUAGES:
+            self.assertFalse(EN.keys() - MESSAGES[language].keys())
             before = w.language.currentData(), w.editor.toHtml()
             w.interface.setCurrentIndex(w.interface.findData(language))
             self.assertEqual(before,(w.language.currentData(),w.editor.toHtml()))
