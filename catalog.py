@@ -87,7 +87,7 @@ MESSAGES = {
         "Vælg egen farve…": "Choose custom color…",
         "Indlæs Markdown i visuel editor": "Load Markdown into visual editor",
         "Uofficielt værktøj · JWPUB-eksport er eksperimentel · skrifttyper og layout kan afvige i JW Library.": "Unofficial tool · JWPUB export is experimental · fonts and layout may differ in JW Library.",
-        "{count} unikke gyldige henvisninger (almindelig versnummerering)": "{count} unique valid references (general verse numbering)",
+        "{count} unikke gyldige henvisninger (almindelig versnummerering)": "Distinct Bible references · {count}",
         "Erstat indholdet i den visuelle editor med Markdown-kladden?": "Replace the visual editor contents with the Markdown draft?",
         "Åbn manuskript": "Open manuscript",
         "Kunne ikke åbne": "Could not open",

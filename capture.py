@@ -45,6 +45,11 @@ def capture(name, widget):
 
 
 capture("editor",window)
+from engine import export
+export(window.editor.toHtml(), project["title"], out / "Attention.jwpub", 0, True, True)
+sample = base64.b64encode((out / "Attention.jwpub").read_bytes()).decode("ascii")
+for start in range(0,len(sample),3000):
+    print(f"STUDIO_SAMPLE {start} {sample[start:start+3000]}")
 guide = Welcome(window)
 capture("welcome",guide)
 guide.move(1)

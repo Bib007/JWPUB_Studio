@@ -61,7 +61,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Studio-screenshots
-          path: captures/*.png
+          path: captures/
       - run: python -m unittest discover -s tests -v
         timeout-minutes: 4
       - name: Smoke test desktop editor
