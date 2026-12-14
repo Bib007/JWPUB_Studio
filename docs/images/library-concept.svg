@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="478" viewBox="0 0 1160 478" font-family="Segoe UI,Arial,sans-serif">
+<rect width="1160" height="478" rx="26" fill="#f1f4f9"/>
+<text x="44" y="58" font-size="29" font-weight="700" fill="#1c2b49">Personal library</text>
+<text x="1114" y="54" text-anchor="end" font-size="15" font-weight="600" letter-spacing="2" fill="#566780">CONCEPT  /  FICTIONAL TITLES</text>
+<g transform="translate(44 92)">
+<rect width="196" height="266" rx="9" fill="#284462"/>
+<text x="17" y="34" fill="#ffce7e" font-size="12" letter-spacing="2">01  /  STUDIO</text>
+<text x="17" y="81" font-family="Georgia,serif" font-size="22" fill="white">The gift of<tspan x="17" dy="26">attention</tspan></text>
+<circle cx="44" cy="180" r="29" fill="#ffce7e"/>
+<path d="M0 204 Q70 110 196 186V257Q196 266 187 266H9Q0 266 0 257Z" fill="#87b9d1"/>
+<path d="M0 226Q40 280 196 209V257Q196 266 187 266H9Q0 266 0 257Z" fill="#284462" opacity=".56"/>
+<text y="300" font-size="16" fill="#2f4260" font-weight="600">Talk  ·  30 min</text></g>
+<g transform="translate(262 92)">
+<rect width="196" height="266" rx="9" fill="#9c473b"/>
+<text x="17" y="34" fill="#ffe9b0" font-size="12" letter-spacing="2">02  /  STUDIO</text>
+<text x="17" y="81" font-family="Georgia,serif" font-size="22" fill="white">When plans<tspan x="17" dy="26">change</tspan></text>
+<circle cx="70" cy="175" r="29" fill="#ffe9b0"/>
+<path d="M0 204 Q91 144 196 186V257Q196 266 187 266H9Q0 266 0 257Z" fill="#f2a67b"/>
+<path d="M0 226Q62 252 196 209V257Q196 266 187 266H9Q0 266 0 257Z" fill="#9c473b" opacity=".56"/>
+<text y="300" font-size="16" fill="#2f4260" font-weight="600">Talk  ·  30 min</text></g>
+<g transform="translate(480 92)">
+<rect width="196" height="266" rx="9" fill="#175b59"/>
+<text x="17" y="34" fill="#fff0b0" font-size="12" letter-spacing="2">03  /  STUDIO</text>
+<text x="17" y="81" font-family="Georgia,serif" font-size="22" fill="white">Small acts<tspan x="17" dy="26">of courage</tspan></text>
+<circle cx="96" cy="170" r="29" fill="#fff0b0"/>
+<path d="M0 204 Q112 178 196 186V257Q196 266 187 266H9Q0 266 0 257Z" fill="#6fc7ac"/>
+<path d="M0 226Q84 224 196 209V257Q196 266 187 266H9Q0 266 0 257Z" fill="#175b59" opacity=".56"/>
+<text y="300" font-size="16" fill="#2f4260" font-weight="600">Talk  ·  30 min</text></g>
+<g transform="translate(698 92)">
+<rect width="196" height="266" rx="9" fill="#594979"/>
+<text x="17" y="34" fill="#fac39a" font-size="12" letter-spacing="2">04  /  STUDIO</text>
+<text x="17" y="81" font-family="Georgia,serif" font-size="22" fill="white">Learning through<tspan x="17" dy="26">questions</tspan></text>
+<circle cx="122" cy="165" r="29" fill="#fac39a"/>
+<path d="M0 204 Q133 212 196 186V257Q196 266 187 266H9Q0 266 0 257Z" fill="#bba8da"/>
+<path d="M0 226Q106 196 196 209V257Q196 266 187 266H9Q0 266 0 257Z" fill="#594979" opacity=".56"/>
+<text y="300" font-size="16" fill="#2f4260" font-weight="600">Teaching notes</text></g>
+<g transform="translate(916 92)">
+<rect width="196" height="266" rx="9" fill="#323f72"/>
+<text x="17" y="34" fill="#f5ca6d" font-size="12" letter-spacing="2">05  /  STUDIO</text>
+<text x="17" y="81" font-family="Georgia,serif" font-size="22" fill="white">Two short<tspan x="17" dy="26">talks</tspan></text>
+<circle cx="148" cy="160" r="29" fill="#f5ca6d"/>
+<path d="M0 204 Q154 246 196 186V257Q196 266 187 266H9Q0 266 0 257Z" fill="#778cc5"/>
+<path d="M0 226Q128 168 196 209V257Q196 266 187 266H9Q0 266 0 257Z" fill="#323f72" opacity=".56"/>
+<text y="300" font-size="16" fill="#2f4260" font-weight="600">Collection  ·  2 talks</text></g>
+<text x="44" y="446" font-size="16" fill="#536782">Design concept only. No JW Library import or custom library artwork has been verified.</text></svg>

@@ -1,6 +1,4 @@
 """Capture actual Studio widgets with disposable settings and fictional data."""
-import base64
-import io
 import json
 import tempfile
 from pathlib import Path
@@ -10,7 +8,7 @@ from PySide6.QtGui import QIcon, QFont, QFontMetrics
 from PySide6.QtWidgets import QApplication
 from app import Studio
 from desktop import Welcome, release_dialog
-from engine import render
+from engine import export, render
 
 app = QApplication([])
 if app.platformName() == "windows":
@@ -38,18 +36,10 @@ def capture(name, widget):
     with Image.open(path) as source:
         small = source.convert("RGB").quantize(128)
     small.save(path, optimize=True)
-    # A portable review preview of the fictional fixture for text-only CI clients.
-    payload = base64.b64encode(path.read_bytes()).decode("ascii")
-    for start in range(0,len(payload),3000):
-        print(f"STUDIO_PREVIEW {name} {start} {payload[start:start+3000]}")
 
 
 capture("editor",window)
-from engine import export
 export(window.editor.toHtml(), project["title"], out / "Attention.jwpub", 0, True, True)
-sample = base64.b64encode((out / "Attention.jwpub").read_bytes()).decode("ascii")
-for start in range(0,len(sample),3000):
-    print(f"STUDIO_SAMPLE {start} {sample[start:start+3000]}")
 guide = Welcome(window)
 capture("welcome",guide)
 guide.move(1)
