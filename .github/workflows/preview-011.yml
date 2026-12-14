@@ -1,4 +1,4 @@
-name: Publish Studio 0.1.1 preview
+name: Promote verified Studio 0.1.1 to Stable
 on:
   push:
     branches: [release/v0.1.1-preview]
@@ -35,16 +35,27 @@ jobs:
           cd assets
           for f in *; do test -s "$f"; done
           sha256sum * > SHA256SUMS.txt
-      - name: Verify public downloads
+      - name: Verify published files and promote the existing release
         run: |
-          gh api repos/$GH_REPO/releases/481640041 > release.json
-          jq -e '.draft==false and .prerelease and .tag_name=="v0.1.1"' release.json
-          jq -r '.assets[] | [.digest,.name] | @tsv' release.json
-          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v0.1.0
-          cd assets
-          while read hash file; do
-            jq -e --arg h "sha256:$hash" --arg f "$file" 'any(.assets[]; .name==$f and .digest==$h)' ../release.json
-          done < SHA256SUMS.txt
-          if jq -e '.assets|length==8' ../release.json; then
-            gh api --method POST -H 'Content-Type: text/plain' --input SHA256SUMS.txt "https://uploads.github.com/repos/$GH_REPO/releases/481640041/assets?name=SHA256SUMS.txt" --jq .state
-          fi
+          set -euo pipefail
+          api="repos/$GH_REPO"
+          id=481640041
+          test "$(gh api "$api/releases/latest" --jq .tag_name)" = v0.1.0
+          test "$(gh api "$api/commits/v0.1.1" --jq .sha)" = "$SOURCE"
+          gh api "$api/releases/$id" > before.json
+          jq -e '.draft==false and .prerelease and .tag_name=="v0.1.1" and (.assets|length)==9' before.json
+          for f in assets/*; do
+            h=$(sha256sum "$f" | cut -d' ' -f1)
+            jq -e --arg h "sha256:$h" --arg f "$(basename "$f")" 'any(.assets[]; .name==$f and .digest==$h)' before.json
+          done
+          jq '{name:"JWPUB Studio v0.1.1 – Stable",prerelease:false,make_latest:"true",body:(.body | gsub("(?i)unsigned preview";"Unsigned build") | gsub("(?i)pre-release|prerelease";"stable release"))}' before.json > patch.json
+          gh api -X PATCH "$api/releases/$id" --input patch.json --jq '[.name,.prerelease,.html_url]'
+          for n in {1..8}; do
+            gh api "$api/releases/latest" > after.json
+            if jq -e --slurpfile old before.json '.id==481640041 and .prerelease==false and .draft==false and .tag_name=="v0.1.1" and ([.assets[].id]|sort)==([$old[0].assets[].id]|sort)' after.json; then
+              jq '[.name,.html_url,(.assets|length)]' after.json
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
