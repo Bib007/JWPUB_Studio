@@ -37,6 +37,15 @@ jobs:
         with:
           python-version: '3.13'
           architecture: ${{ matrix.arch == 'arm64' && 'arm64' || 'x64' }}
+      - if: matrix.os == 'windows-11-arm'
+        name: Build ARM64 OpenSSL for cryptography
+        shell: pwsh
+        run: |
+          $root = "$env:RUNNER_TEMP\native"
+          vcpkg install openssl:arm64-windows-static-md --x-install-root="$root"
+          if ($LASTEXITCODE) { exit 1 }
+          "OPENSSL_DIR=$root\arm64-windows-static-md" >> $env:GITHUB_ENV
+          "OPENSSL_STATIC=1" >> $env:GITHUB_ENV
       - run: python -m pip install -r requirements.txt pyinstaller pillow
       - run: python packaging/verify_arch.py
       - run: python -m pip check
@@ -45,6 +54,13 @@ jobs:
       - name: Bundle Qt Danish translations
         run: python packaging/copy_qt_translations.py
       - run: python -m unittest discover -s tests -v
+      - if: matrix.name == 'Windows-x64'
+        run: python capture.py
+      - if: matrix.name == 'Windows-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Studio-screenshots
+          path: captures/*.png
       - name: Smoke test desktop editor
         env:
           QT_QPA_PLATFORM: offscreen
