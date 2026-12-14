@@ -61,6 +61,8 @@ def package(soup):
         raw = base64.b64decode(data, validate=True)
         mime = prefix[5:].split(";")[0]
         name = "img-" + hashlib.sha256(raw).hexdigest() + (".png" if mime == "image/png" else ".jpg")
-        image["src"] = name
+        # JW Library 15.3.1 showed placeholders for relative src alone.
+        # Retain the validated data URI for display and the internal media mapping.
+        image["data-resource"] = name
         assets[name] = (mime, raw)
     return assets

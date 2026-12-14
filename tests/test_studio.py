@@ -142,6 +142,10 @@ class Integration(unittest.TestCase):
                         self.assertLess(html.index(rows[0][0]),html.index("Middle"))
                         self.assertLess(html.index("Middle"),html.index(rows[1][0]))
                         self.assertIn("#d32f2f",html)
-                        self.assertNotIn("data:image",html)
+                        self.assertEqual(html.count("data:image/"),2)
+                        for image, row in zip(images, rows):
+                            self.assertIn('src="' + image + '"',html)
+                            self.assertIn('data-resource="' + row[0] + '"',html)
+                        self.assertNotIn("file://",html)
                     finally:
                         con.close()

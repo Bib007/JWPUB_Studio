@@ -35,7 +35,7 @@ On Windows, check **Settings → System → About → System type**. Run Setup f
 1. **Start with a draft.** Open TXT, Markdown or an editable .jwstudio file. Markdown has its own draft tab. Apply the draft before exporting.
 2. **Edit visually.** Use headings, lists, custom text colors and Bible links. Insert a PNG or JPEG with Image. Put the cursor directly after an image and choose Image again to adjust width or alignment.
 3. **Keep the original.** Save the project with embedded pictures. Back up files before opening them in older versions. The first example includes two offline illustrations.
-4. **Export a copy.** Check the preview and optional quick-reference page. Test the resulting JWPUB on your own device. Image resources are experimental. A publication thumbnail is unverified.
+4. **Export a copy.** Check the preview and optional quick-reference page. Test the resulting JWPUB on your own device. Two inline PNGs rendered in a [manual JW Library 15.3.1 test on Mac](docs/compatibility.md). Other clients and JPEG display remain experimental. A publication thumbnail is unverified.
 
 ## First launch and updates
 
@@ -57,7 +57,7 @@ These are original fictional outlines. The illustration is a concept, not a JW L
 
 ## Dansk
 
-Åbn en tekstfil eller et af eksemplerne. Vælg brugerfladesprog under **Indstillinger** og publikationssprog i editoren. Vælg **Billede** for at indsætte en PNG eller JPEG. Gem som .jwstudio, så du kan redigere videre. Eksport til JWPUB er eksperimentel. Import, billedvisning og biblioteksforsider i JW Library er ikke bekræftet.
+Åbn en tekstfil eller et af eksemplerne. Vælg brugerfladesprog under **Indstillinger** og publikationssprog i editoren. Vælg **Billede** for at indsætte en PNG eller JPEG. Gem som .jwstudio, så du kan redigere videre. Eksport til JWPUB er eksperimentel. Vi har set begge PNG-billeder i ét prøveforedrag i JW Library 15.3.1 på Mac. Biblioteksforsider er ikke bekræftet.
 
 ## Development
 

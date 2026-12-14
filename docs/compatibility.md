@@ -9,11 +9,11 @@ Automatic checks use the public GitHub latest-release endpoint at most daily in 
 ## Media path
 
 1. The visual editor stores PNG/JPEG data URIs inside the existing JSON html field. Original bytes may include camera metadata. Remove private metadata before adding a photo. Maximum 4 MiB and 8 megapixels each, 12 occurrences and 24 megapixels overall.
-2. Rich rendering drops external image paths. Only validated raster payloads pass to the document. Markdown image links become alt text. The export path replaces inline data with SHA-256-based relative names and deduplicates identical files.
+2. Rich rendering drops external image paths. Only validated raster payloads pass to the document. Markdown image links become alt text. The export path keeps validated data URIs for display and adds SHA-256-based data-resource names. These are Studio bookkeeping attributes. Internal files are deduplicated. Inline copies increase package size.
 3. The outer ZIP contains manifest.json and contents. The inner ZIP contains the SQLite database and image files at its root. The creator records Multimedia.FilePath and MimeType and links DocumentMultimedia to the current document immediately after insertion, before the optional scripture index. Database and contents hashes are checked separately.
 4. The bundled creator initializes publication.images to an empty list. No verified mapping to a user-selected library thumbnail has been established. A picture at the start of document zero is ordinary body content. No cover picker ships. To establish support, compare an authorized known-good personal sample with a control, then test both imports in a clean JW Library profile and record platform, version, thumbnail after restart and in-document rendering.
 
-Internal tests inspect encrypted document round trips, colors, media, ordering and links. JW Library import, layout, and cover display are unverified.
+Internal tests inspect encrypted document round trips, colors, media, ordering and links. On 14 December 2026 a manual A/B test in JW Library 15.3.1 (618027), iPad app on macOS 26.7.3 arm64, used the English “The gift of attention” fixture from CI run 49287071442. Import and the scripture index worked. Two relative PNG src paths produced broken images despite valid database links and hashes. Repackaging that same fixture with the same symbol, refreshed hashes, inline PNG data and data-resource attributes showed both original landscapes between the intended sections. The blue italic conclusion and James 1:19 link were visible. The exporter now replicates the tested markup. This was a targeted fixture comparison. JPEG display, cover display and other clients remain unverified.
 
 ## Packaging
 
