@@ -27,7 +27,7 @@ class LocalizationTests(unittest.TestCase):
         self.temp.cleanup()
     def test_default_and_persistence(self):
         self.assertEqual(interface_language(self.store,QLocale("da_DK")),"da")
-        self.assertEqual(interface_language(self.store,QLocale("de_DE")),"en")
+        self.assertEqual(interface_language(self.store,QLocale("de_DE")),"de")
         self.store.setValue("interfaceLanguage","en")
         w=Studio(self.store)
         try:

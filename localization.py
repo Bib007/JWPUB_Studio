@@ -1,4 +1,5 @@
 """Central English/Danish UI catalog; project/publication language is independent."""
+from catalog import LANGUAGES, MESSAGES
 from pathlib import Path
 from PySide6.QtCore import QSettings, QLocale, QTranslator, QLibraryInfo
 from PySide6.QtWidgets import QApplication
@@ -99,7 +100,7 @@ GUIDE = "# Stor overskrift\n## Mellemstor overskrift\n### Lille overskrift\n**Fe
 
 # Danish text is the source key, with English translations in EN.
 def tr(language, source, **values):
-    text = EN.get(source, source) if language == "en" else source
+    text = MESSAGES.get(language, {}).get(source, source if language == "da" else EN.get(source, source))
     return text.format(**values) if values else text
 
 
@@ -109,10 +110,11 @@ def settings():
 
 def interface_language(store, system_locale=None):
     value = store.value("interfaceLanguage", "", type=str)
-    if value in ("da", "en"):
+    if value in LANGUAGES:
         return value
     locale = system_locale or QLocale.system()
-    return "da" if locale.language() == QLocale.Language.Danish else "en"
+    code = locale.name().split("_")[0]
+    return "pt-BR" if code == "pt" else code if code in LANGUAGES else "en"
 
 
 def install_qt_language(language):
@@ -122,11 +124,12 @@ def install_qt_language(language):
     if previous is not None:
         app.removeTranslator(previous)
     app._studio_qt_translator = None
-    if language == "da":
+    if language in LANGUAGES and language != "en":
+        base = "qtbase_" + language.replace("-", "_")
         translator = QTranslator(app)
-        bundled = Path(__file__).resolve().parent / "assets" / "qtbase_da.qm"
+        bundled = Path(__file__).resolve().parent / "assets" / (base + ".qm")
         system = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
-        if translator.load(str(bundled)) or translator.load("qtbase_da", system):
+        if translator.load(str(bundled)) or translator.load(base, system):
             app.installTranslator(translator)
             app._studio_qt_translator = translator
         else:

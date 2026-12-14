@@ -1,5 +1,6 @@
 """Local manuscript rendering and unsigned JWPUB export."""
 import hashlib
+import pictures
 import io
 import json
 import re
@@ -106,11 +107,15 @@ def render(text, rich=False):
         # Keep document body only; remove potentially active/external content.
         if soup.body:
             soup = BeautifulSoup(soup.body.decode_contents(), "html.parser")
-        for tag in soup.find_all(["script","style","iframe","object","embed","img","link","meta","svg","form"]):
+        for tag in soup.find_all(["script","style","iframe","object","embed","link","meta","svg","form"]):
             tag.decompose()
         allowed = {"p","div","span","h1","h2","h3","h4","h5","h6","ul","ol","li",
                    "a","b","strong","i","em","u","s","br","hr","blockquote","pre","code","sub","sup"}
+        budget = [12, 24000000]
         for tag in list(soup.find_all(True)):
+            if tag.name == "img":
+                pictures.clean(tag, budget)
+                continue
             if tag.name not in allowed:
                 tag.unwrap()
                 continue
@@ -181,8 +186,10 @@ def document(soup):
         p["data-pid"] = str(i)
     return '<html><head><meta charset="UTF-8"/></head><body>' + str(soup) + "</body></html>"
 
-def make_documents(text, title, quick=True, rich=False, language=54):
+def make_documents(text, title, quick=True, rich=False, language=54, assets=None):
     soup, refs = render(text, rich)
+    if rich and assets is not None:
+        assets.update(pictures.package(soup))
     docs = [(title, document(soup))]
     if quick and refs:
         quick_title = "Bibelvers – hurtigt opslag" if language == 54 else "Bible verses – quick access"
@@ -203,13 +210,19 @@ def export(text, title, target, language=54, quick=True, rich=False):
     target = Path(target)
     symbol = "personal" + uuid.uuid4().hex[:12]
     year = datetime.now().year
-    docs = make_documents(text, title, quick, rich, language)
+    assets = {}
+    docs = make_documents(text, title, quick, rich, language, assets)
     with tempfile.TemporaryDirectory() as folder:
         creator = JwpubCreator(folder, symbol)
         try:
             creator.insert_publication(title, symbol, year, language)
             for doc_title, html in docs:
-                creator.insert_document(doc_title, html)
+                doc_id = creator.insert_document(doc_title, html)
+                if doc_id == 0:
+                    for name, (mime, raw) in assets.items():
+                        path = Path(folder) / name
+                        path.write_bytes(raw)
+                        creator.insert_media(name, mime, str(path))
             db = creator.conn
             # Match the locally inspected personal-publication layout.
             for table in ("Publication","RefPublication"):
@@ -240,6 +253,9 @@ def export(text, title, target, language=54, quick=True, rich=False):
         with zipfile.ZipFile(io.BytesIO(contents)) as inner:
             if inner.testzip() is not None:
                 raise ValueError("Intern ZIP-kontrol mislykkedes.")
+            for name, (_, raw) in assets.items():
+                if inner.read(name) != raw:
+                    raise ValueError("Indholdskontrol mislykkedes.")
             db_bytes = inner.read(manifest["publication"]["fileName"])
             assert hashlib.sha1(db_bytes).hexdigest() == manifest["publication"]["hash"]
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:

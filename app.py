@@ -1,4 +1,8 @@
 import sys
+import desktop
+import updates
+from localization import LANGUAGES
+from PySide6.QtWidgets import QStyle, QScrollArea
 import json
 import html
 from pathlib import Path
@@ -89,11 +93,18 @@ class Studio(QMainWindow):
         self._texts = []
         self.bind(self, "JWPUB Studio — Visuel editor", "setWindowTitle")
         self.resize(1100,760)
+        self.setStyleSheet(desktop.STYLE)
         root=QWidget()
         layout=QVBoxLayout(root)
         filebar=QHBoxLayout()
-        for label, fn in [("Åbn",self.open_file),("Gem projekt",self.save_project),("Formateringsguide",self.guide),("Eksportér JWPUB",self.export_file)]:
+        logo=QLabel()
+        logo.setPixmap(self.windowIcon().pixmap(38,38))
+        filebar.addWidget(logo)
+        icons=iter([QStyle.SP_DirOpenIcon,QStyle.SP_DialogSaveButton,QStyle.SP_MessageBoxInformation,QStyle.SP_FileDialogDetailedView,QStyle.SP_ArrowUp])
+        for label, fn in [("Åbn",self.open_file),("Gem projekt",self.save_project),("Formateringsguide",self.guide),("Indstillinger",lambda:desktop.preferences(self)),("Eksportér JWPUB",self.export_file)]:
             b=self.bind(QPushButton(),label); b.clicked.connect(fn); filebar.addWidget(b)
+            b.setIcon(QApplication.style().standardIcon(next(icons)))
+            if label=="Eksportér JWPUB": b.setObjectName("primary")
         layout.addLayout(filebar)
         meta=QHBoxLayout()
         self.title=QLineEdit(self.t("Mit foredrag"))
@@ -103,10 +114,10 @@ class Studio(QMainWindow):
         self.bind(self.language,"Publikationssprog bestemmer bibelbogsnavne og eksportens sprog.","setToolTip")
         self.quick=self.bind(QCheckBox(),"Bibelvers-menu"); self.quick.setChecked(True)
         self.interface=QComboBox()
-        self.interface.addItem("Dansk","da"); self.interface.addItem("English","en")
+        for code,name in LANGUAGES.items(): self.interface.addItem(name,code)
         self.interface.setCurrentIndex(self.interface.findData(self.ui_language))
         self.bind(self.interface,"Brugerfladesprog ændrer kun menuer og dialoger, ikke projektet.","setToolTip")
-        meta.addWidget(self.bind(QLabel(),"Brugerfladesprog:")); meta.addWidget(self.interface)
+        self.interface.hide()
         meta.addWidget(self.bind(QLabel(),"Bogtitel:")); meta.addWidget(self.title,1)
         meta.addWidget(self.bind(QLabel(),"Publikationssprog:")); meta.addWidget(self.language); meta.addWidget(self.quick)
         layout.addLayout(meta)
@@ -128,6 +139,8 @@ class Studio(QMainWindow):
         tools.addWidget(self.style); tools.addWidget(self.font,1); tools.addWidget(self.size)
         self.editor=QTextEdit()
         self.editor.setAcceptRichText(True)
+        self.editor.document().setDocumentMargin(30)
+        formatting=QHBoxLayout()
         for label, fn, shortcut in [
             ("B",lambda:self.editor.setFontWeight(QFont.Weight.Normal if self.editor.fontWeight()>=QFont.Weight.Bold else QFont.Weight.Bold),"Ctrl+B"),
             ("I",lambda:self.editor.setFontItalic(not self.editor.fontItalic()),"Ctrl+I"),
@@ -138,7 +151,7 @@ class Studio(QMainWindow):
             b=self.bind(QPushButton(),label); b.clicked.connect(fn)
             self.bind(b,{"B":"Fed","I":"Kursiv","U":"Understreget"}.get(label,label),"setToolTip")
             if shortcut: b.setShortcut(QKeySequence(shortcut))
-            tools.addWidget(b)
+            formatting.addWidget(b)
         self.color_button=QToolButton()
         self.bind(self.color_button,"Tekstfarve")
         self.bind(self.color_button,"Skift farve på markeret tekst eller næste tekst du skriver","setToolTip")
@@ -157,7 +170,10 @@ class Studio(QMainWindow):
         self.bind(color_menu.addAction("",self.choose_text_color),"Vælg egen farve…")
         self.color_button.setMenu(color_menu)
         tools.addWidget(self.color_button)
+        tools.addWidget(self.bind(QPushButton(),"Billede"))
+        tools.itemAt(tools.count()-1).widget().clicked.connect(lambda:desktop.picture(self))
         layout.addLayout(tools)
+        layout.addLayout(formatting)
         self.tabs=QTabWidget()
         self.markdown=QPlainTextEdit(self.t(TEMPLATE))
         self.preview=QTextBrowser(); self.preview.setOpenLinks(False); self.preview.setOpenExternalLinks(False)
@@ -173,7 +189,16 @@ class Studio(QMainWindow):
         self.status=QLabel(); layout.addWidget(self.status)
         warning=self.bind(QLabel(),"Uofficielt værktøj · JWPUB-eksport er eksperimentel · skrifttyper og layout kan afvige i JW Library.")
         warning.setWordWrap(True); layout.addWidget(warning)
-        self.setCentralWidget(root)
+        scroll=QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(root)
+        self.setCentralWidget(scroll)
+        layout.setContentsMargins(18,14,18,14)
+        layout.setSpacing(10)
+        for i in range(convert.count()):
+            item=convert.itemAt(i).widget()
+            item.hide()
+            self.tabs.currentChanged.connect(lambda index,w=item:w.setVisible(index==1))
         self.timer=QTimer(self); self.timer.setSingleShot(True); self.timer.setInterval(200)
         self.timer.timeout.connect(self.refresh)
         self.editor.textChanged.connect(lambda:self.timer.start())
@@ -189,7 +214,7 @@ class Studio(QMainWindow):
         return widget
     def change_interface(self,index):
         language=self.interface.itemData(index)
-        if language not in ("da","en") or language == self.ui_language:
+        if language not in LANGUAGES or language == self.ui_language:
             return
         self.ui_language=language
         self.store.setValue("interfaceLanguage",language)
@@ -281,8 +306,15 @@ class Studio(QMainWindow):
             cursor.insertText(" ",QTextCharFormat())
             self.editor.setTextCursor(cursor); self.editor.setCurrentCharFormat(QTextCharFormat())
             self.editor.setFocus()
+    def release_result(self,data):
+        desktop.show_result(self,data)
     def refresh(self):
-        soup,refs=render(self.editor.toHtml(),rich=True)
+        try:
+            soup,refs=render(self.editor.toHtml(),rich=True)
+        except ValueError:
+            self.preview.clear()
+            self.status.setText(self.t("Billedfejl"))
+            return
         self.preview.setHtml(str(soup))
         self.status.setText(self.t("{count} unikke gyldige henvisninger (almindelig versnummerering)",count=len(refs)))
     def apply_markdown(self):
@@ -294,8 +326,8 @@ class Studio(QMainWindow):
         try:
             raw=Path(name).read_text(encoding="utf-8-sig")
             if name.endswith(".jwstudio"):
-                obj=json.loads(raw); self.title.setText(obj["title"]); self.language.setCurrentIndex(max(0,self.language.findData(obj["language"])))
-                self.quick.setChecked(obj.get("quick",True)); self.editor.setHtml(str(render(obj["html"],rich=True)[0])); self.markdown.setPlainText(obj.get("markdown",""))
+                obj=json.loads(raw); safe=str(render(obj["html"],rich=True)[0]); self.title.setText(obj["title"]); self.language.setCurrentIndex(max(0,self.language.findData(obj["language"])))
+                self.quick.setChecked(obj.get("quick",True)); self.editor.setHtml(safe); self.markdown.setPlainText(obj.get("markdown",""))
             else:
                 self.markdown.setPlainText(raw); self.editor.setHtml(str(render(raw)[0]))
                 self.title.setText(next((x[2:].strip() for x in raw.splitlines() if x.startswith("# ")),Path(name).stem))
@@ -305,6 +337,7 @@ class Studio(QMainWindow):
         name,_=QFileDialog.getSaveFileName(self,self.t("Gem redigerbart projekt"),self.t("manuskript.jwstudio"),self.t("JWPUB Studio (*.jwstudio)"),options=QFileDialog.Option.DontUseNativeDialog)
         if not name:return
         try:
+            render(self.editor.toHtml(),rich=True)
             Path(name).write_text(json.dumps({"title":self.title.text(),"language":self.language.currentData(),"quick":self.quick.isChecked(),"html":self.editor.toHtml(),"markdown":self.markdown.toPlainText()},ensure_ascii=False),encoding="utf-8")
         except Exception as exc: self.message(QMessageBox.Icon.Critical,"Kunne ikke gemme",error_text(self.ui_language,exc,"Filen kunne ikke gemmes. Kontrollér placering og tilladelser."))
     def guide(self):
@@ -325,4 +358,20 @@ if __name__=="__main__":
     icon_path = Path(__file__).resolve().parent / "assets" / "icon.png"
     if icon_path.is_file():
         app.setWindowIcon(QIcon(str(icon_path)))
-    window=Studio(); window.show(); sys.exit(app.exec())
+    if "--smoke-test" in sys.argv:
+        from PySide6.QtCore import QTemporaryDir, QSettings
+        folder=QTemporaryDir()
+        window=Studio(QSettings(folder.filePath("smoke.ini"),QSettings.Format.IniFormat))
+        window.show()
+        app.processEvents()
+        window.close()
+        sys.exit(0)
+    window=Studio()
+    if updates.needs_intro(window.store) and not desktop.Welcome(window).exec():
+        sys.exit(0)
+    window.show()
+    QTimer.singleShot(500,lambda:desktop.start_check(window))
+    result=app.exec()
+    if getattr(window,"checker",None):
+        window.checker.wait()
+    sys.exit(result)
