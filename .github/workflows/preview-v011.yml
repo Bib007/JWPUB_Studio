@@ -4,6 +4,7 @@ on:
     branches: ['release/v0.1.1-prerelease']
 permissions:
   actions: read
+  pull-requests: read
   contents: write
 concurrency: preview-v011
 jobs:
