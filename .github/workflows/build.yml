@@ -53,7 +53,6 @@ jobs:
         run: python packaging/generate_artwork.py
       - name: Bundle Qt Danish translations
         run: python packaging/copy_qt_translations.py
-      - run: python -m unittest discover -s tests -v
       - if: matrix.name == 'Windows-x64'
         run: python capture.py
       - if: matrix.name == 'Windows-x64'
@@ -61,6 +60,8 @@ jobs:
         with:
           name: Studio-screenshots
           path: captures/*.png
+      - run: python -m unittest discover -s tests -v
+        timeout-minutes: 4
       - name: Smoke test desktop editor
         env:
           QT_QPA_PLATFORM: offscreen

@@ -1,7 +1,6 @@
 """Bounded, self-contained raster images for Qt rich text and personal packages."""
 import base64
 import hashlib
-import re
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice
 from PySide6.QtGui import QImageReader
 
@@ -48,7 +47,10 @@ def clean(tag, budget):
     budget[1] -= w * h
     if budget[1] < 0 or prefix != f"data:image/{kind};base64,":
         raise ValueError("Invalid image")
-    width = max(1, min(int(float(tag.get("width", min(w, 640)))), 1200, w * 1600 // h))
+    requested = float(tag.get("width", min(w, 640)))
+    if not 0 < requested <= 100000:
+        raise ValueError("Invalid image width")
+    width = max(1, min(int(requested), 1200, w * 1600 // h))
     tag.attrs = {"src":src, "width":str(width), "height":str(max(1, round(width * h / w)))}
 
 

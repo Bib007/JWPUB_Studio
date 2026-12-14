@@ -1,8 +1,9 @@
 """First run, preferences and non-blocking release check."""
 import time
+import base64
 from datetime import datetime
 from PySide6.QtCore import Qt, QThread, Signal, QUrl
-from PySide6.QtGui import QDesktopServices, QTextImageFormat, QTextCursor, QTextBlockFormat
+from PySide6.QtGui import QTextCharFormat, QDesktopServices, QTextImageFormat, QTextCursor, QTextBlockFormat
 from PySide6.QtWidgets import (QDialog, QLabel, QPushButton, QComboBox, QVBoxLayout,
     QHBoxLayout, QCheckBox, QMessageBox, QPlainTextEdit, QFileDialog, QSpinBox)
 from localization import tr, LANGUAGES
@@ -183,7 +184,6 @@ def picture(window):
             src = image.name()
             if not src.startswith("data:image/"):
                 return
-            import base64
             raw = base64.b64decode(src.split(",", 1)[1], validate=True)
         else:
             name, _ = QFileDialog.getOpenFileName(window, t("Billede"), "", "PNG / JPEG (*.png *.jpg *.jpeg)")
@@ -225,7 +225,7 @@ def picture(window):
             cursor.clearSelection()
             cursor.insertBlock(block)
             cursor.insertImage(image)
-            cursor.insertBlock(QTextBlockFormat())
+            cursor.insertBlock(QTextBlockFormat(), QTextCharFormat())
         cursor.endEditBlock()
         window.editor.setTextCursor(cursor)
         try:

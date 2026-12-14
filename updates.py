@@ -1,5 +1,6 @@
 """Stable GitHub Releases only. Never execute downloaded files."""
 import json
+from http.client import HTTPException
 import platform
 import re
 import time
@@ -43,7 +44,9 @@ def installer(data, system=None, machine=None):
     else:
         name = "JWPUB-Studio-macOS-" + ("x86_64" if arch == "x64" else arch) + ".dmg"
     url = f"{SITE}/download/{tag}/{name}"
-    for asset in data.get("assets") or []:
+    if not isinstance(data.get("assets"), list):
+        return page
+    for asset in data["assets"]:
         if isinstance(asset, dict) and asset.get("name") == name and asset.get("browser_download_url") == url:
             return url
     return page
@@ -63,7 +66,7 @@ def check():
             return None
         if version(data.get("tag_name")) and isinstance(data.get("body") or "", str):
             return data
-    except (OSError, ValueError, AttributeError, RecursionError):
+    except (HTTPException, OSError, ValueError, AttributeError, RecursionError):
         pass
     return None
 

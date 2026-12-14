@@ -62,6 +62,9 @@ class Integration(unittest.TestCase):
     def test_media(self):
         w = Studio(self.store)
         self.addCleanup(w.close)
+        failure = patch.object(w,"message",side_effect=AssertionError("unexpected file dialog"))
+        failure.start()
+        self.addCleanup(failure.stop)
         for language in LANGUAGES:
             before = w.language.currentData(), w.editor.toHtml()
             w.interface.setCurrentIndex(w.interface.findData(language))

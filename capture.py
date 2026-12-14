@@ -34,6 +34,10 @@ def capture(name, widget):
     with Image.open(path) as source:
         small = source.convert("RGB").quantize(128)
     small.save(path, optimize=True)
+    # A portable review preview of the fictional fixture for text-only CI clients.
+    payload = base64.b64encode(path.read_bytes()).decode("ascii")
+    for start in range(0,len(payload),3000):
+        print(f"STUDIO_PREVIEW {name} {start} {payload[start:start+3000]}")
 
 
 capture("editor",window)
