@@ -1,5 +1,8 @@
+#ifndef Target
+  #define Target "x64"
+#endif
 #ifndef AppVersion
-  #define AppVersion "0.1.0-beta.2"
+  #define AppVersion "0.1.1"
 #endif
 [Setup]
 AppId={{E43C9645-D0FD-4E1D-9F7C-0486018DC4F4}
@@ -10,11 +13,11 @@ AppPublisherURL=https://github.com/Bib007/JWPUB_Studio
 DefaultDirName={localappdata}\Programs\JWPUB Studio
 DefaultGroupName=JWPUB Studio
 PrivilegesRequired=lowest
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#Target}
+ArchitecturesInstallIn64BitMode={#Target}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
-OutputBaseFilename=JWPUB-Studio-Windows-Setup
+OutputBaseFilename=JWPUB-Studio-Windows-{#Target}-Setup
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\JWPUB-Studio.exe
 Compression=lzma2

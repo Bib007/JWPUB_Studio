@@ -16,16 +16,30 @@ jobs:
         include:
           - os: macos-15
             name: macOS-arm64
+            arch: arm64
+          - os: macos-15-intel
+            name: macOS-x86_64
+            arch: x86_64
+          - os: windows-11-arm
+            name: Windows-arm64
+            arch: arm64
           - os: windows-latest
+            arch: x64
             name: Windows-x64
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 40
+    env:
+      ARCH: ${{ matrix.arch }}
+      QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
+          python-version: '3.13'
+          architecture: ${{ matrix.arch == 'arm64' && 'arm64' || 'x64' }}
       - run: python -m pip install -r requirements.txt pyinstaller pillow
+      - run: python packaging/verify_arch.py
+      - run: python -m pip check
       - name: Generate original artwork
         run: python packaging/generate_artwork.py
       - name: Bundle Qt Danish translations
@@ -44,20 +58,34 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
-          & $iscc packaging/windows.iss
+          python packaging/verify_arch.py dist/JWPUB-Studio.exe
+          if ($LASTEXITCODE) { exit 1 }
+          & $iscc "/DTarget=$env:ARCH" "/DAppVersion=0.1.1" packaging/windows.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path dist/JWPUB-Studio-Windows-Setup.exe)) { throw "Installer missing" }
+          $setup = "dist/JWPUB-Studio-Windows-$env:ARCH-Setup.exe"
+          if (!(Test-Path $setup)) { throw "Installer missing" }
+          $dir = "$env:RUNNER_TEMP\Studio"
+          if ((Start-Process $setup -Wait -PassThru -ArgumentList "/VERYSILENT /NORESTART /DIR=`"$dir`"").ExitCode) { throw "Setup failed" }
+          python packaging/verify_arch.py "$dir\JWPUB-Studio.exe"
+          if ($LASTEXITCODE) { exit 1 }
+          Move-Item dist/JWPUB-Studio.exe "dist/JWPUB-Studio-Windows-$env:ARCH-Portable.exe"
       - if: runner.os == 'macOS'
         run: |
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = "$ARCH"
           iconutil -c icns assets/AppIcon.iconset -o assets/icon.icns
-          python -m PyInstaller --noconfirm --clean --windowed --name "JWPUB Studio" --target-architecture arm64 --icon assets/icon.icns --osx-bundle-identifier com.bib007.jwpubstudio --add-data "assets/icon.png:assets" --add-data "assets/qtbase_da.qm:assets" app.py
+          python -m PyInstaller --noconfirm --clean --windowed --name "JWPUB Studio" --target-architecture "$ARCH" --icon assets/icon.icns --osx-bundle-identifier com.bib007.jwpubstudio --add-data "assets/icon.png:assets" --add-data "assets/qtbase_da.qm:assets" app.py
+          python packaging/verify_arch.py "dist/JWPUB Studio.app/Contents/MacOS/JWPUB Studio"
           python -m pip install dmgbuild
-          python -m dmgbuild -s packaging/dmg_settings.py -D app="dist/JWPUB Studio.app" -D background=assets/dmg-background.png "JWPUB Studio" dist/JWPUB-Studio-arm64.dmg
-          pkgbuild --component "dist/JWPUB Studio.app" --install-location /Applications --identifier com.bib007.jwpubstudio --version 0.1.0 dist/JWPUB-Studio-arm64.pkg
-          hdiutil verify dist/JWPUB-Studio-arm64.dmg
-          pkgutil --check-signature dist/JWPUB-Studio-arm64.pkg || true
-          test -s dist/JWPUB-Studio-arm64.pkg
+          python -m dmgbuild -s packaging/dmg_settings.py -D app="dist/JWPUB Studio.app" -D background=assets/dmg-background.png "JWPUB Studio" dist/JWPUB-Studio-macOS-$ARCH.dmg
+          pkgbuild --component "dist/JWPUB Studio.app" --install-location /Applications --identifier com.bib007.jwpubstudio --version 0.1.1 dist/JWPUB-Studio-macOS-$ARCH.pkg
+          hdiutil verify dist/JWPUB-Studio-macOS-$ARCH.dmg
+          pkgutil --check-signature dist/JWPUB-Studio-macOS-$ARCH.pkg || true
+          test -s dist/JWPUB-Studio-macOS-$ARCH.pkg
+          pkgutil --expand-full dist/*.pkg "$RUNNER_TEMP/expanded"
+          python packaging/verify_arch.py "$(find "$RUNNER_TEMP/expanded" -name 'JWPUB Studio' -type f | head -1)"
+          hdiutil attach dist/*.dmg -mountpoint "$RUNNER_TEMP/mounted" -readonly -nobrowse
+          python packaging/verify_arch.py "$RUNNER_TEMP/mounted/JWPUB Studio.app/Contents/MacOS/JWPUB Studio"
+          hdiutil detach "$RUNNER_TEMP/mounted"
       - uses: actions/upload-artifact@v4
         with:
           name: JWPUB-Studio-${{ matrix.name }}
